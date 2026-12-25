@@ -1,0 +1,137 @@
+.admin {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--wine);
+}
+.admin-head,
+.admin > main {
+  width: min(100%, 860px);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+.admin-head {
+  display: flex;
+  align-items: center;
+  gap: 4px clamp(2px, 2vw, 12px);
+  min-height: 64px;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.admin-head .brand { margin-inline-end: auto; }
+.admin > main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 8px 100px; }
+.admin section { min-width: 0; }
+.admin h1 {
+  margin-bottom: 12px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1.2;
+}
+.admin h2,
+.admin h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.25;
+}
+.admin h3 { font-size: 21px; }
+
+/* Panels: 24 outside, 16 of padding, 8 to 14 inside. */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--wine-deep);
+}
+.party { margin-bottom: 14px; gap: 0; padding: 8px; }
+.party-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px;
+  border-radius: 16px;
+  text-align: start;
+}
+.party-head b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.party-head small { font-size: 14px; color: var(--cream-soft); }
+.party-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.party-body > .hint { padding: 4px 8px 0; }
+
+.link-box {
+  display: grid;
+  gap: 14px 18px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--wine-up);
+}
+.link-box .qr { width: 160px; border-radius: 14px; }
+.link-box > div { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.link { font-weight: 500; overflow-wrap: anywhere; text-align: start; }
+[dir='rtl'] .link { text-align: right; }
+.link-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.link-acts .btn { padding-inline: 16px; font-size: 15px; }
+.link-box .btn:not(.btn-main) { background: var(--wine-line); }
+.link-box .btn-quiet:not(.btn-main) { background: transparent; }
+
+.party-settings { padding-inline: 14px; border-radius: 16px; background: var(--wine-up); }
+.party-settings summary { display: flex; align-items: center; gap: 10px; min-height: 52px; font-family: var(--display); font-size: 21px; cursor: pointer; }
+.party-settings form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 14px; }
+.party-settings fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 14px; border: 1px solid var(--wine-line); border-radius: 16px; min-width: 0; }
+.party-settings legend { padding-inline: 8px; font-weight: 600; }
+.party-end { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 6px 6px; }
+.ask-yes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ask-yes .btn:first-child { background: var(--wine-line); }
+@media (min-width: 640px) {
+  .link-box:has(.qr) { grid-template-columns: 160px minmax(0, 1fr); }
+}
+
+.poster { display: none; }
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { height: auto; background: #fff; }
+  #app, site-tour { display: none; }
+  .poster {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 14mm;
+    width: 210mm;
+    height: 296mm;
+    background: #ffb62e;
+    color: #2a0612;
+    text-align: center;
+    font-family: var(--text);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .poster-tape {
+    display: grid;
+    gap: 5mm;
+    width: 172mm;
+    padding: 12mm 0 10mm;
+    border-radius: 9mm;
+    background: #ffeedb;
+    border: 5mm solid #d68c0c;
+  }
+  .poster h2 { font: 400 27mm/1.1 'Aref Ruqaa', 'Caveat Brush', serif; font-family: var(--hand); }
+  .poster-band { display: grid; place-items: center; padding: 6mm 0; background: linear-gradient(#e0314b 0 33.4%, #17c3b2 33.4% 66.7%, #400a20 66.7%); }
+  .poster-band svg { width: 92mm; height: 92mm; border-radius: 6mm; }
+  .poster p { padding-inline: 14mm; font-size: 6.400mm; line-height: 1.5; font-weight: 500; }
+  .poster bdi { font-size: 5.600mm; font-weight: 600; }
+  .poster h1 { max-width: 180mm; font-family: var(--display); font-weight: 400; font-size: 17mm; line-height: 1.15; }
+  .poster footer { font-size: 13mm; line-height: 1; }
+  :lang(en) .poster footer { font-size: 9mm; }
+  .poster .logo { fill: #400a20; }
+  .poster .logo-tape { fill: #ffeedb; }
+}

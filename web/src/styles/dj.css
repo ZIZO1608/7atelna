@@ -1,0 +1,356 @@
+/* The DJ reads this from an arm's length in the dark: large titles, one bright colour for the main action. */
+.dj {
+  container: dj / inline-size;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--wine);
+}
+
+.dj-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 10px;
+}
+.dj-party {
+  order: 3;
+  flex: 1 1 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.dj-party b {
+  min-width: 0;
+  margin-bottom: -0.25em;
+  padding-bottom: 0.25em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.25;
+}
+.dj-party small { flex: none; font-size: 14px; color: var(--cream-soft); }
+.dj-tools { display: flex; align-items: center; margin-inline-start: auto; }
+.switch { order: 4; }
+.folder,
+.folder-note { order: 5; }
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch i {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--wine-line);
+  transition: background-color 0.15s;
+}
+.switch i::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  inset-inline-start: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--cream);
+  transition: inset-inline-start 0.15s ease-out;
+}
+.switch input:checked + i { background: var(--turquoise); }
+.switch input:checked + i::after { inset-inline-start: 26px; background: var(--ink); }
+.switch input:focus-visible + i { outline: 3px solid var(--turquoise); outline-offset: 3px; }
+
+.folder { min-width: 0; max-width: 100%; }
+.folder span { margin-bottom: -0.25em; padding-bottom: 0.25em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder.on { background: transparent; color: var(--turquoise); }
+.folder-note { flex: 1 1 200px; font-size: 13px; line-height: 1.45; color: var(--cream-soft); }
+
+.dj h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.3;
+}
+.num { font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+.hand { font-family: var(--hand); font-size: 18px; line-height: 1.2; color: var(--cream); }
+/* Handwritten words climb above their line, so a clipped one needs room on both sides. */
+.tape .hand,
+.facts > .hand { margin-block: -0.55em -0.4em; padding-block: 0.55em 0.4em; }
+.tape .hand { font-size: 1.9em; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The time is nearly up, or it is. */
+.end-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: var(--apricot);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.end-bar .btn { min-height: 44px; background: var(--ink); color: var(--cream); }
+
+/* ---- playing and next ---- */
+.deck {
+  display: grid;
+  gap: 20px;
+  padding: 16px;
+  background: var(--wine-deep);
+}
+.deck > section { display: grid; gap: 10px; min-width: 0; }
+.deck .tape { --w: min(calc(100 * var(--vw) - 32px), 400px); }
+.deck-acts { display: flex; align-items: center; gap: 16px; }
+.deck-line { display: none; }
+.hype { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 18px; }
+.hype b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.queued {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 68px;
+  padding: 8px 0;
+  border-top: 1px solid var(--wine-up);
+}
+.queued:first-child { border-top: 0; }
+.queued .btn { padding-inline: 14px; }
+
+/* On a phone the list matters more than an empty line-up. */
+.deck-next.empty { display: none; }
+@container dj (max-width: 619.98px) {
+  .deck { gap: 12px; padding-block: 12px; }
+  .deck h2 { font-size: 18px; }
+  .deck > .deck-now { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 8px; }
+  .deck-now > .hint { grid-column: 1 / -1; }
+  .deck-now .tape { display: none; }
+  .deck-line { display: grid; grid-column: 1; min-width: 0; }
+  .deck-line > * { min-width: 0; margin-bottom: -0.25em; padding-bottom: 0.25em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .deck-line b { font-size: 18px; font-weight: 600; }
+  .deck-line small { font-size: 14px; color: var(--cream-soft); }
+  .deck-line small:empty { display: none; }
+  .deck-acts { display: contents; }
+  .deck-acts > button { grid-row: 1 / span 2; }
+  .deck-acts > .btn { grid-column: 2; }
+  .deck-acts > .icon-btn { grid-column: 3; }
+  .deck-acts > .hype { grid-column: 1 / -1; font-size: 16px; }
+  .deck-acts > .hype:empty { display: none; }
+  .queued { min-height: 60px; padding: 4px 0; }
+}
+
+/* ---- the list ---- */
+.dj-list { container: list / inline-size; padding: 16px 16px 110px; }
+.dj-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.dj-list-head .num { color: var(--cream-soft); }
+.tabs {
+  display: flex;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--wine-deep);
+}
+.tabs button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--cream-soft);
+}
+.tabs [aria-pressed='true'] { background: var(--wine-up); color: var(--cream); }
+.dj-empty { margin-bottom: 10px; color: var(--cream-soft); }
+.dj-empty b { color: var(--cream); font-weight: 600; }
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--wine-up);
+}
+.chosen { background: var(--wine-up); box-shadow: 0 0 0 8px var(--wine-up); border-radius: 14px; }
+/* The head of the list stays on top, so a row the keys jump to stops below it. */
+.row { scroll-margin-block: 80px 16px; }
+.count {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-width: 46px;
+  min-height: 52px;
+  padding: 0 6px;
+  border-radius: 14px;
+  background: var(--shell);
+  color: var(--on);
+  font-family: var(--display);
+  font-size: 28px;
+  line-height: 1;
+}
+.row-song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  text-align: start;
+  border-radius: 14px;
+}
+.row .words b { font-size: 18px; }
+.words .facts {
+  display: flex;
+  margin-top: 4px;
+  /* Its parts clip themselves. */
+  overflow: visible;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--cream-soft);
+  min-width: 0;
+}
+.words .facts:empty { display: none; }
+.facts > span { min-width: 0; max-width: 100%; margin-bottom: -0.3em; padding-bottom: 0.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-acts {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.row-acts .btn { flex: 1; padding-inline: 12px; }
+
+.history { margin-top: 18px; }
+.history summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--cream-soft);
+  font-weight: 500;
+}
+.history summary::before { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
+.history[open] summary::before { transform: rotate(-135deg) translate(-2px, -2px); }
+.history li { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 15px; }
+.history li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.history time { color: var(--cream-soft); }
+.history .btn { min-height: 44px; font-size: 14px; padding-inline: 12px; }
+
+.menu { display: grid; margin-inline: -8px; }
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  text-align: start;
+  text-decoration: none;
+}
+.menu-item span { min-width: 0; overflow-wrap: anywhere; }
+.menu-item:active { background: var(--wine-line); }
+@media (hover: hover) { .menu-item:hover { background: var(--wine-line); } }
+
+.video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 14px; background: #000; }
+.dj-qr { display: grid; grid-template-columns: minmax(110px, 38%) minmax(0, 1fr); gap: 14px; align-items: center; }
+.dj-qr .btn { padding-inline: 12px; font-size: 15px; white-space: nowrap; }
+.dj-qr div { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+.dj-qr .hint { overflow-wrap: anywhere; }
+.dj-keys { display: none; }
+@media (hover: hover) and (min-width: 700px) {
+  .dj-keys { display: grid; gap: 8px; }
+  .dj-keys dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin: 0; }
+  .dj-keys div { display: flex; align-items: center; gap: 10px; }
+  .dj-keys dd { margin: 0; font-size: 15px; }
+  kbd { display: grid; place-items: center; min-width: 34px; height: 30px; padding: 0 8px; border-radius: 8px; background: var(--wine-deep); font: 500 14px var(--text); }
+}
+
+/* ---- a laptop, or half of its screen beside the DJ program: list and deck next to each other, both always in sight ---- */
+@container dj (min-width: 620px) {
+  /* A phone held sideways is wide enough too, but too low for two lists that scroll on their own. */
+  @media (min-height: 480px), (min-width: 900px) {
+    .dj-page { display: flex; flex-direction: column; height: calc(100 * var(--vh)); }
+    .dj-party { order: 0; flex: 1 1 40%; }
+    .dj-tools { order: 1; }
+    .dj-body {
+      --deck: clamp(270px, 32cqw, 400px);
+      --side: clamp(16px, 2.500cqw, 24px);
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--deck);
+      min-height: 0;
+    }
+    .dj-list { order: -1; overflow: auto; padding: 18px var(--side) 90px; }
+    .dj-list-head { position: sticky; top: -18px; z-index: 5; margin: -18px calc(-1 * var(--side)) 4px; padding: 14px var(--side) 10px; background: var(--wine); }
+    .deck { overflow: auto; align-content: start; padding: 18px 20px 90px; border-start-start-radius: 28px; }
+    .deck .tape { --w: calc(var(--deck) - 40px); }
+    .deck-next.empty { display: grid; }
+  }
+}
+@container dj (min-width: 900px) {
+  .dj-head { flex-wrap: nowrap; padding: 10px 24px; min-height: 72px; }
+  .dj-party { flex-basis: auto; }
+  .dj-tools { order: 9; margin: 0; }
+  .folder-note { flex: 0 1 300px; }
+}
+@container dj (min-width: 900px) and (max-width: 1120px) {
+  .dj-party small { display: none; }
+  .switch { white-space: nowrap; }
+}
+/* Next to a narrow deck's buttons a title has no room, so it gets a line of its own. */
+@container dj (min-width: 620px) and (max-width: 1120px) {
+  .queued { flex-wrap: wrap; }
+  .queued .row-song { flex: 1 0 100%; }
+  .queued .btn { flex: 1; }
+}
+@container list (min-width: 560px) {
+  .row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .row-acts { grid-column: auto; }
+  .row-acts .btn { flex: none; }
+}
+/* The title matters more than the cover. */
+@container list (min-width: 560px) and (max-width: 720px) {
+  .row .cover { display: none; }
+}
+
+/* ---- greeting cards ---- */
+.cards-btn { min-height: 44px; padding-inline: 14px; margin-inline-end: 4px; font-size: 15px; white-space: nowrap; }
+/* Where the header is tight, the picture and the number say enough. */
+@container dj (max-width: 420px) { .cards-btn span { display: none; } }
+@container dj (min-width: 900px) and (max-width: 1120px) { .cards-btn span { display: none; } }
+.dj-cards { display: grid; gap: 18px; }
+.dj-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; }
+.dj-card-words { min-width: 0; overflow-wrap: anywhere; }
+[dir='rtl'] .dj-card-words > * { text-align: right; }
+[dir='ltr'] .dj-card-words > * { text-align: left; }
+.dj-card-words b { display: block; font-weight: 600; }
+.dj-card-words p { font-family: var(--hand); font-size: 21px; line-height: 1.35; }
+.dj-card-words small { display: block; font-size: 14px; color: var(--cream-soft); }
+.dj-card-acts { grid-column: 1 / -1; display: flex; gap: 8px; }
+.dj-card-acts .btn { flex: 1; padding-inline: 12px; }
+.icon-btn.muted { background: #ffd2c4; color: var(--ink); }

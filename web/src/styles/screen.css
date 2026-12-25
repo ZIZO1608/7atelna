@@ -1,0 +1,233 @@
+/* A 16:9 wall. 1u is one percent of its width, whatever the TV's resolution. */
+.wall {
+  --u: min(var(--vw), calc(var(--vh) * 1.7778));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(35 * var(--u));
+  grid-template-rows: auto minmax(0, 1fr);
+  height: calc(100 * var(--vh));
+  overflow: hidden;
+  background: var(--wine);
+  line-height: 1.35;
+}
+.quiet { cursor: none; }
+
+.wall-head {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(2 * var(--u));
+  padding: calc(2.200 * var(--u)) calc(3 * var(--u)) 0;
+}
+.wall-head h1 {
+  min-width: 0;
+  margin-bottom: -0.3em;
+  padding-bottom: 0.3em;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: calc(4.400 * var(--u));
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wall .brand { font-size: calc(3.900 * var(--u)); }
+:lang(en) .wall .brand { font-size: calc(2.800 * var(--u)); }
+
+.wall-now {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: calc(100 * var(--vh));
+  margin-top: calc(-6.800 * var(--u));
+  pointer-events: none;
+}
+/* The stripes of the tape that is on, running off the wall on both sides. */
+.wall-deck {
+  position: relative;
+  font-size: calc(1.500 * var(--u));
+}
+.wall-deck::before {
+  content: '';
+  position: absolute;
+  inset-inline: calc(-100 * var(--vw));
+  top: 10.900em;
+  height: 7em;
+  background: linear-gradient(to bottom, var(--s1) 0 33.4%, var(--s2) 33.4% 66.7%, var(--s3) 66.7%);
+  pointer-events: none;
+}
+.wall-now .tape {
+  --w: calc(54 * var(--u));
+  box-shadow:
+    inset 0 0 0 0.28em var(--edge),
+    inset 0 0 0 0.5em var(--shell),
+    inset 0 0 0 0.62em rgb(42 6 18 / 0.2),
+    0 1.200em 4em rgb(0 0 0 / 0.45);
+}
+.wall-now .tape-write { height: 9.200em; padding-top: 1em; }
+.wall-now .tape-title { font-size: 3.200em; -webkit-line-clamp: 2; }
+.wall-now .tape-title.long { font-size: 2.150em; }
+.wall-now .tape-artist { font-size: 1.500em; }
+.wall-now .tape-foot { min-height: 3.600em; }
+.wall-by {
+  margin-block: -0.55em -0.4em;
+  padding-block: 0.55em 0.4em;
+  font-family: var(--hand);
+  font-size: 1.950em;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wall-in { animation: drop-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.150); }
+@keyframes drop-in { from { transform: translateY(-120%) rotate(6deg); } }
+
+.wall-side {
+  z-index: 1;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.500 * var(--u));
+  min-height: 0;
+  padding: calc(2.400 * var(--u));
+  background: var(--wine-deep);
+  border-start-start-radius: calc(3.400 * var(--u));
+  border-end-start-radius: calc(3.400 * var(--u));
+}
+/* Outer corner 2.2 = inner corner 1.2 + padding 1. */
+.wall-qr {
+  display: grid;
+  grid-template-columns: calc(14 * var(--u)) minmax(0, 1fr);
+  align-items: center;
+  gap: calc(1.500 * var(--u));
+  padding: var(--u);
+  border-radius: calc(2.200 * var(--u));
+  background: var(--cream);
+  color: var(--ink);
+}
+.wall-qr .qr { border-radius: calc(1.200 * var(--u)); }
+.wall-qr div { display: grid; gap: calc(0.200 * var(--u)); }
+.wall-qr b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: calc(2.900 * var(--u));
+  line-height: 1.15;
+}
+.wall-qr span { font-size: calc(1.150 * var(--u)); }
+.wall-qr bdi { font-size: calc(1.350 * var(--u)); font-weight: 600; overflow-wrap: anywhere; text-align: end; }
+[dir='ltr'] .wall-qr bdi { text-align: start; }
+
+.wall-rows h2 {
+  margin-bottom: calc(0.500 * var(--u));
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: calc(1.900 * var(--u));
+}
+.wall-rows ul { position: relative; display: grid; gap: calc(0.700 * var(--u)); }
+/* Takes the room between the QR and the sponsor. A row that does not fit there whole wraps into a second column, out of sight. */
+.wall-fill { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.wall-fill ul { flex: 1; display: flex; flex-flow: column wrap; align-content: flex-start; min-height: 0; overflow: hidden; }
+.wall-fill li { flex: none; width: 100%; }
+.wall-rows li { display: flex; align-items: center; gap: calc(0.900 * var(--u)); }
+.wall-votes {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(3.600 * var(--u));
+  height: calc(3.600 * var(--u));
+  border-radius: calc(0.800 * var(--u));
+  background: var(--shell);
+  color: var(--on);
+  font-family: var(--display);
+  font-size: calc(2 * var(--u));
+  line-height: 1;
+}
+.wall-rows .cover {
+  width: calc(3.600 * var(--u)) !important;
+  height: calc(3.600 * var(--u)) !important;
+  border-radius: calc(0.800 * var(--u));
+}
+.wall-rows .words b { font-size: calc(1.500 * var(--u)); line-height: 1.3; }
+.wall-rows .words small { font-size: calc(1.100 * var(--u)); }
+
+.wall-sponsor {
+  flex: none;
+  margin-top: auto;
+  padding: calc(0.900 * var(--u)) calc(1.400 * var(--u));
+  border-radius: calc(1.200 * var(--u));
+  background: var(--wine-up);
+  font-size: calc(1.250 * var(--u));
+}
+
+.wall-fly { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+/* On an upright screen the wall scrolls, and a card belongs to what is in view. */
+.wall > .show { position: fixed; }
+.wall-fly i {
+  position: absolute;
+  bottom: calc(-6 * var(--u));
+  font-style: normal;
+  font-size: calc(4 * var(--u) * var(--size));
+  line-height: 1;
+  animation: float-up linear forwards;
+}
+@keyframes float-up {
+  70% { opacity: 1; }
+  to { transform: translate(calc(var(--drift) * var(--u)), calc(-104 * var(--vh))); opacity: 0; }
+}
+
+.wall-tools {
+  z-index: 1;
+  position: absolute;
+  inset-inline-start: calc(2 * var(--u));
+  bottom: calc(2 * var(--u));
+  display: flex;
+  gap: 10px;
+  transition: opacity 0.3s;
+}
+.quiet .wall-tools { opacity: 0; }
+
+/* A phone or an upright screen: one column, with text that stays readable. */
+@media (max-aspect-ratio: 1/1) {
+  .wall {
+    --u: max(calc(2.200 * var(--vw)), 9px);
+    display: block;
+    height: auto;
+    min-height: calc(100 * var(--vh));
+  }
+  .wall-head { padding-inline: 16px; }
+  .wall-head h1 { white-space: normal; overflow-wrap: anywhere; }
+  .wall-deck { font-size: calc((100 * var(--vw) - 32px) / 36); }
+  .wall-now { height: auto; margin: calc(2.500 * var(--u)) 0; }
+  .wall-now .tape { --w: calc(100 * var(--vw) - 32px); }
+  .wall-side { padding: 16px 16px calc(4 * var(--u)); border-radius: 28px 28px 0 0; }
+  .wall-qr { grid-template-columns: minmax(110px, 40%) minmax(0, 1fr); }
+  .wall-qr div { gap: 4px; }
+  .wall-qr b { line-height: 1.25; }
+  .wall-qr span,
+  .wall-rows .words small { font-size: calc(1.450 * var(--u)); }
+  .wall-qr bdi { font-size: calc(1.500 * var(--u)); }
+  .wall-rows .words b { font-size: calc(1.800 * var(--u)); }
+  .wall-rows h2 { font-size: calc(2.300 * var(--u)); }
+  .wall-sponsor { font-size: calc(1.600 * var(--u)); }
+  .wall-tools { position: static; padding: 0 16px calc(3 * var(--u)); background: var(--wine-deep); }
+  .quiet .wall-tools { opacity: 1; }
+}
+/* Nobody scrolls a TV, so on an upright one everything has to fit. */
+@media (max-aspect-ratio: 1/1) and (min-width: 700px) {
+  .wall {
+    --u: min(calc(2.200 * var(--vw)), calc(1.250 * var(--vh)));
+    --tape: min(calc(100 * var(--vw) - 32px), calc(42 * var(--vh)));
+    display: flex;
+    flex-direction: column;
+    height: calc(100 * var(--vh));
+  }
+  .wall-deck { font-size: calc(var(--tape) / 36); }
+  .wall-now .tape { --w: var(--tape); }
+  .wall-side { flex: 1; padding: calc(1.500 * var(--u)); }
+  .wall-qr { grid-template-columns: min(30%, calc(14 * var(--u))) minmax(0, 1fr); }
+  .wall-tools { position: absolute; padding: 0; background: none; }
+  .quiet .wall-tools { opacity: 0; }
+}

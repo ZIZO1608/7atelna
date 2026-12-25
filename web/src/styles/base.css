@@ -1,0 +1,179 @@
+@import '@fontsource/lalezar/arabic-400.css';
+@import '@fontsource/lalezar/latin-400.css';
+@import '@fontsource-variable/readex-pro/wght.css';
+@import '@fontsource/aref-ruqaa/arabic-700.css';
+@import '@fontsource/caveat-brush/latin-400.css';
+
+:root {
+  color-scheme: dark;
+
+  /* The room: wine red, so a phone does not light up a dark party */
+  --wine: #400a20;
+  --wine-deep: #2a0612;
+  --wine-up: #571230;
+  --wine-line: #7c2a49;
+  --cream: #ffeedb;
+  --cream-soft: #e7b9bd;
+  --ink: #2a0612;
+
+  --turquoise: #17c3b2;
+  --apricot: #ffb62e;
+  --orange: #ff5d3f;
+
+  --display: 'Lalezar', 'Readex Pro Variable', system-ui, sans-serif;
+  --text: 'Readex Pro Variable', system-ui, sans-serif;
+  --hand: 'Caveat Brush', 'Aref Ruqaa', 'Readex Pro Variable', cursive;
+
+  /* One percent of the page. The demo sets these to one percent of its phone or screen frame. */
+  --vw: 1vw;
+  --vh: 1vh;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--wine);
+}
+
+body {
+  color: var(--cream);
+  font-family: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+a {
+  color: inherit;
+}
+
+img {
+  display: block;
+}
+
+:focus-visible {
+  outline: 3px solid var(--turquoise);
+  outline-offset: 2px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Tape colours. The same number means the same colour on every screen. */
+[data-tape] {
+  --shell: #17c3b2;
+  --edge: #0d8f83;
+  --s1: #ffc43a;
+  --s2: #ff5d3f;
+  --s3: #ffeedb;
+  --on: #2a0612;
+}
+[data-tape='1'] {
+  --shell: #ff80ae;
+  --edge: #d85688;
+  --s1: #ffc43a;
+  --s2: #c81e3a;
+  --s3: #3b57f0;
+}
+[data-tape='2'] {
+  --shell: #ffb62e;
+  --edge: #d68c0c;
+  --s1: #e0314b;
+  --s2: #17c3b2;
+  --s3: #400a20;
+}
+[data-tape='3'] {
+  --shell: #3f62f5;
+  --edge: #2844c4;
+  --s1: #ff80ae;
+  --s2: #ffc43a;
+  --s3: #ffeedb;
+  --on: #ffffff;
+}
+[data-tape='4'] {
+  --shell: #aed850;
+  --edge: #83ad28;
+  --s1: #ff5d3f;
+  --s2: #ffeedb;
+  --s3: #17c3b2;
+}
+[data-tape='5'] {
+  --shell: #ff5d3f;
+  --edge: #cc3c21;
+  --s1: #ffc43a;
+  --s2: #ffeedb;
+  --s3: #17c3b2;
+}
+[data-tape='6'] {
+  --shell: #b9a0ff;
+  --edge: #8d70e2;
+  --s1: #ffc43a;
+  --s2: #ff5d3f;
+  --s3: #17c3b2;
+}
+[data-tape='7'] {
+  --shell: #f7dfbf;
+  --edge: #cbaf87;
+  --s1: #c81e3a;
+  --s2: #17c3b2;
+  --s3: #ffb62e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

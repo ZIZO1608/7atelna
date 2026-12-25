@@ -679,6 +679,32 @@ test('guessing the admin password gets slower', async () => {
   assert.ok(tries.includes(401) && tries.at(-1) === 429, tries.join());
 });
 
+test('someone guessing on the same Wi-Fi does not lock the owner out', async (t) => {
+  const venue = await startApp();
+  t.after(venue.stop);
+  await venue.admin.post('/api/admin/logout');
+  const guest = venue.browser();
+  for (let i = 0; i < 12; i++) await guest.post('/api/admin/login', { password: `guess ${i}` });
+  assert.equal((await venue.browser().post('/api/admin/login', { password: PASSWORD })).status, 429, 'a browser nobody knows waits');
+  assert.equal((await venue.admin.get('/api/admin/parties')).status, 401, 'being known opens nothing');
+  assert.equal((await venue.admin.post('/api/admin/login', { password: PASSWORD })).status, 200);
+  const tries = [];
+  for (let i = 0; i < 12; i++) tries.push((await venue.admin.post('/api/admin/login', { password: `guess ${i}` })).status);
+  assert.equal(tries.at(-1), 429, 'and a known browser cannot guess for ever either');
+});
+
+test('the big screen is not counted as a guest', async () => {
+  const p = await app.party();
+  const tv = app.browser();
+  assert.equal((await tv.get(`/api/p/${p.code}/exists`)).status, 200);
+  assert.equal((await tv.get('/api/p/NOPE9/exists')).status, 404);
+  const line = await tv.live(`/api/p/${p.code}/screen`);
+  await line.until((m) => m[0]);
+  await line.close();
+  const list = (await app.admin.get('/api/admin/parties')).body.parties;
+  assert.equal(list.find((one: { id: number }) => one.id === p.id).guests, 0);
+});
+
 const CARD = { design: 'birthday', to: 'Maya', text: 'كل سنة وإنت بخير', from: 'Karim' };
 
 test('a card reaches the big screen only after the DJ says yes, and its writer hears about it', async () => {

@@ -51,6 +51,8 @@ export type Deps = {
 const DAY = 24 * 3_600_000;
 const GUEST_COOKIE = '7atelna_guest';
 const ADMIN_COOKIE = '7atelna_admin';
+/** Stays after signing out. It opens nothing, it only says that this browser knew the password once. */
+const KNOWN_COOKIE = '7atelna_known';
 const DJ_ACTIONS = new Set<DjAction>(['next', 'first', 'play', 'done', 'skip', 'back', 'ask-file']);
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -227,6 +229,9 @@ export const createApp = (deps: Deps): Hono<Env> => {
     const who = guest(c, of);
     return c.json({ party: parties.view(of), me: parties.me(of, who) });
   });
+
+  /** For the big screen, which is not a guest and should not be counted as one. */
+  app.get('/api/p/:code/exists', (c) => (party(c), c.json({ ok: true })));
 
   app.get('/api/p/:code/live', (c) => {
     const of = party(c);
@@ -459,8 +464,12 @@ export const createApp = (deps: Deps): Hono<Env> => {
   // ------------------------------------------------------------------ admin
 
   app.post('/api/admin/login', async (c) => {
-    checkPassword(address(c), (await body<{ password: string }>(c)).password);
+    // On the venue's Wi-Fi everyone can share one address. A guest who plays with the password must not lock the owner
+    // out, so a browser that signed in before has tries of its own.
+    const known = signer.verify('known', getCookie(c, KNOWN_COOKIE));
+    checkPassword(known ? `known ${known}` : address(c), (await body<{ password: string }>(c)).password);
     cookie(c, ADMIN_COOKIE, signer.sign('admin', adminSubject, 14 * DAY), 14 * DAY);
+    cookie(c, KNOWN_COOKIE, signer.sign('known', known ?? randomKey(), 365 * DAY), 365 * DAY);
     return c.json({ ok: true });
   });
 

@@ -12,7 +12,7 @@ export const ScreenDoor = ({ code, api }: { code: string; api: ScreenApi }) => {
 
   // A wrong code is worth saying out loud. A missing connection is not, because the live line keeps trying.
   useEffect(() => {
-    call('GET', `/api/p/${encodeURIComponent(code)}`).catch((error: unknown) => setMissing(error instanceof Failure && error.code === 'not-found'));
+    call('GET', `/api/p/${encodeURIComponent(code)}/exists`).catch((error: unknown) => setMissing(error instanceof Failure && error.code === 'not-found'));
   }, [code]);
 
   if (missing) {

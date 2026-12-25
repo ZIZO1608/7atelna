@@ -39,10 +39,14 @@ export const AdminApp = () => {
   const signedIn = info !== null && info !== 'locked';
   useEffect(() => {
     if (!signedIn) return;
-    const refresh = () => void (document.hidden || call<AdminInfo>('GET', '/api/admin/parties').then(setInfo, () => undefined));
+    // An answer that was still on its way when the owner signed out must not bring the page back.
+    let gone = false;
+    const follow = (fresh: AdminInfo) => void (gone || setInfo(fresh));
+    const refresh = () => void (document.hidden || call<AdminInfo>('GET', '/api/admin/parties').then(follow, () => undefined));
     const timer = setInterval(refresh, REFRESH_MS);
     document.addEventListener('visibilitychange', refresh);
     return () => {
+      gone = true;
       clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };

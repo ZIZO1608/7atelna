@@ -8,6 +8,7 @@ import type { Lang, Say } from '../lib/lang.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Address, Sheet } from '../ui/parts.tsx';
 import { Qr } from '../ui/Qr.tsx';
+import { WaitField } from '../ui/WaitField.tsx';
 import { printPoster, savePicture } from './poster.ts';
 import { PartyExtras, type Extras } from './PartyExtras.tsx';
 import { badEnd, fromLocalInput, toLocalInput } from './time.ts';
@@ -177,16 +178,7 @@ const PartySettings = ({ party, t, onSave }: { party: AdminParty; t: Say; onSave
             </small>
           )}
         </label>
-        <label class="field">
-          <span>{t('waitBetween')}</span>
-          <select class="input" value={now.cooldownMin} onChange={(e) => set({ cooldownMin: Number(e.currentTarget.value) })}>
-            {[...new Set([0, 2, 5, 10, 15, 20, 30, party.cooldownMin])].sort((a, b) => a - b).map((n) => (
-              <option key={n} value={n}>
-                {n ? t('minutes', { n }) : t('noWait')}
-              </option>
-            ))}
-          </select>
-        </label>
+        <WaitField value={now.cooldownMin} t={t} onPick={(cooldownMin) => set({ cooldownMin })} />
         <PartyExtras value={now} onChange={set} t={t} />
         <button class="btn btn-main btn-wide" disabled={problem !== null}>
           {t('save')}

@@ -6,6 +6,8 @@
 
 :root {
   color-scheme: dark;
+  /* The chosen day in the browser's own calendar */
+  accent-color: #17c3b2;
 
   /* The room: wine red, so a phone does not light up a dark party */
   --wine: #400a20;
@@ -92,6 +94,28 @@ a {
 
 img {
   display: block;
+}
+
+/* The scroll bar is a piece of the tape, with its three stripes. Phones draw their own thin one, which hides by itself. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 14px; height: 14px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  html::-webkit-scrollbar-track { background: var(--wine-deep); }
+  ::-webkit-scrollbar-thumb {
+    min-height: 48px;
+    border: 3px solid transparent;
+    border-radius: 7px;
+    background: linear-gradient(to right, var(--orange) 33.4%, var(--apricot) 33.4% 66.7%, var(--turquoise) 66.7%) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { border-width: 2px; }
+  /* Round corners would cut the bar off at its ends. */
+  .sheet-body::-webkit-scrollbar-track { margin-block: 4px 22px; }
+  .drop-list::-webkit-scrollbar-track { margin-block: 12px; }
+}
+/* Firefox only knows two colours. */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--apricot) transparent; }
 }
 
 :focus-visible {

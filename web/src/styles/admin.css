@@ -85,7 +85,7 @@
 .link-box .btn-quiet:not(.btn-main) { background: transparent; }
 
 .party-settings { padding-inline: 14px; border-radius: 16px; background: var(--wine-up); }
-.party-settings summary { display: flex; align-items: center; gap: 10px; min-height: 52px; font-family: var(--display); font-size: 21px; cursor: pointer; }
+.party-settings summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; font-family: var(--display); font-size: 21px; cursor: pointer; }
 .party-settings form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 14px; }
 .panel fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 14px; border: 1px solid var(--wine-line); border-radius: 16px; min-width: 0; }
 .panel legend { padding-inline: 8px; font-weight: 600; }

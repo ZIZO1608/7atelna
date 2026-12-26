@@ -9,13 +9,14 @@
   overflow: hidden;
   color: var(--cream);
   font-family: var(--display);
+  font-weight: 700;
   line-height: 1;
 }
-.count b { font-weight: 400; font-variant-numeric: tabular-nums; direction: ltr; }
+.count b { font-weight: 700; font-variant-numeric: tabular-nums; direction: ltr; }
 
 /* ---- the reels run down ---- */
 .count-run { gap: calc(4 * var(--vh)); background: var(--wine-deep); animation: count-in 0.6s ease-out; }
-.count-run p { font-size: min(calc(9 * var(--vw)), calc(15 * var(--vh))); line-height: 1.2; }
+.count-run p { font-size: min(calc(7.7 * var(--vw)), calc(13 * var(--vh))); line-height: 1.35; }
 .count-deck { --d: min(calc(88 * var(--vw)), calc(190 * var(--vh))); position: relative; display: grid; place-items: center; width: var(--d); }
 .count-deck::before {
   content: '';
@@ -27,7 +28,7 @@
 }
 .count-deck svg { position: relative; display: block; width: 100%; direction: ltr; }
 .count-deck .pack { transition: r 1s linear; }
-.count-deck b { position: absolute; padding-top: 0.1em; font-size: calc(0.27 * var(--d)); }
+.count-deck b { position: absolute; font-size: calc(0.22 * var(--d)); }
 
 /* ---- ten to one ---- */
 .count-last { background: var(--shell); }
@@ -42,9 +43,8 @@
 }
 .count-last b {
   position: relative;
-  padding-top: 0.1em;
   color: var(--ink);
-  font-size: min(calc(75 * var(--vw)), calc(92 * var(--vh)));
+  font-size: min(calc(60 * var(--vw)), calc(80 * var(--vh)));
   animation: count-pop 1s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
@@ -55,17 +55,17 @@
   position: relative;
   max-width: calc(94 * var(--vw));
   margin: 0;
-  font-weight: 400;
-  font-size: min(calc(19 * var(--vw)), calc(34 * var(--vh)));
-  line-height: 1.15;
+  font-weight: 700;
+  font-size: min(calc(16 * var(--vw)), calc(29 * var(--vh)));
+  line-height: 1.3;
   text-align: center;
   text-wrap: balance;
   color: var(--apricot);
   animation: count-pop 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
-.count-cheer h2.middle { font-size: min(calc(19 * var(--vw)), calc(20 * var(--vh))); }
-.count-cheer h2.long { font-size: min(calc(11 * var(--vw)), calc(16 * var(--vh))); }
-.count-cheer h2.longest { font-size: min(calc(9.500 * var(--vw)), calc(11 * var(--vh))); }
+.count-cheer h2.middle { font-size: min(calc(16 * var(--vw)), calc(17 * var(--vh))); }
+.count-cheer h2.long { font-size: min(calc(9.4 * var(--vw)), calc(13.7 * var(--vh))); }
+.count-cheer h2.longest { font-size: min(calc(8.1 * var(--vw)), calc(9.4 * var(--vh))); }
 .count-cheer .tape { --w: min(calc(84 * var(--vw)), calc(64 * var(--vh))); animation: count-drop 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.35s backwards; }
 .count-cheer .tape-write { display: grid; align-content: center; text-align: center; }
 .count-cheer .tape-title { font-size: 4.2em; -webkit-line-clamp: 1; }

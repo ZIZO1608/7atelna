@@ -103,7 +103,7 @@ export const drawCardStory = async ({ card, party, brand, site }: { card: CardWo
   c.textBaseline = 'alphabetic';
   c.textAlign = 'center';
   c.fillStyle = on;
-  fit(c, wish, display, 136, W - 140);
+  fit(c, wish, display, 116, W - 140);
   // A rim of the card's own colour keeps the sparks away from the letters.
   c.strokeStyle = shell;
   c.lineWidth = 34;
@@ -131,7 +131,7 @@ export const drawCardStory = async ({ card, party, brand, site }: { card: CardWo
   let bottom = y + h - 80;
   if (to) {
     c.textAlign = start;
-    fit(c, to, display, 60, w - 120);
+    fit(c, to, display, 52, w - 120);
     c.fillText(to, near, y + 96);
     top = y + 142;
   }
@@ -155,7 +155,7 @@ export const drawCardStory = async ({ card, party, brand, site }: { card: CardWo
   lines.forEach((line, i) => c.fillText(line, W / 2, first + i * size * air));
 
   c.fillStyle = on;
-  fit(c, party, display, 76, W - 140);
+  fit(c, party, display, 65, W - 140);
   c.fillText(party, W / 2, 1548);
   signOff(c, brand, site);
   return new Promise((done, fail) => canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error('no picture'))), 'image/png'));

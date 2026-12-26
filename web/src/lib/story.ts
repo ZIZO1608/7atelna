@@ -78,14 +78,14 @@ const writeTitle = (c: CanvasRenderingContext2D, title: string, x: number, y: nu
   c.fillText(cut(c, rest.join(' '), width), x, y + 78);
 };
 
-export const display = (size: number): string => `400 ${size}px Lalezar, sans-serif`;
+export const display = (size: number): string => `700 ${size}px "Alexandria Variable", sans-serif`;
 export const text = (size: number, weight = 500): string => `${weight} ${size}px "Readex Pro Variable", sans-serif`;
 export const hand = (words: string) => (size: number): string => (isArabic(words) ? `700 ${size}px "Aref Ruqaa", serif` : `400 ${size}px "Caveat Brush", cursive`);
 
 /** The logo and the address at the foot of every story. */
 export const signOff = (c: CanvasRenderingContext2D, brand: string, site: string): void => {
   box(c, W / 2 - 300, 1616, 600, 188, 60, INK);
-  paintLogo(c, brand, W / 2, 1642, isArabic(brand) ? 88 : 66);
+  paintLogo(c, brand, W / 2, isArabic(brand) ? 1642 : 1662, isArabic(brand) ? 88 : 48);
   c.fillStyle = CREAM;
   c.textAlign = 'center';
   c.direction = 'ltr';
@@ -139,7 +139,7 @@ export const drawStory = async ({ song, party, from, line, brand, site, rtl }: S
   c.textAlign = 'center';
   c.textBaseline = 'alphabetic';
   c.fillStyle = on;
-  writeLine(c, line, W / 2, 420, display, 132, W - 140);
+  writeLine(c, line, W / 2, 420, display, 112, W - 140);
 
   // The tape.
   const [x, y, w] = [90, 600, W - 180];
@@ -183,7 +183,7 @@ export const drawStory = async ({ song, party, from, line, brand, site, rtl }: S
   c.direction = rtl ? 'rtl' : 'ltr';
   c.textAlign = 'center';
   c.fillStyle = on;
-  writeLine(c, party, W / 2, 1420, display, 92, W - 140);
+  writeLine(c, party, W / 2, 1420, display, 78, W - 140);
   if (from) writeLine(c, from, W / 2, 1500, text, 46, W - 200);
   signOff(c, brand, site);
 

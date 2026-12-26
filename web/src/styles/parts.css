@@ -1,25 +1,11 @@
-/* Corners: 14 on controls, 20 on cards, 28 on panels that slide in, 10 on covers.
+/* Corners: 14 on controls, 20 on cards, 28 on panels that slide in. Covers are round.
    Where one sits inside another, the outer corner is the inner one plus the padding between them. */
 
-/* The logo is one em tall. The English name is twice as long, so it is drawn a little lower. */
-.brand {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  font-size: 32px;
-  line-height: 1;
-}
-:lang(en) .brand { font-size: 23px; }
-/* Alone on a page, it gets to be big. */
-.door .brand { margin-bottom: 14px; font-size: 60px; }
-:lang(en) .door .brand { font-size: 40px; }
-.logo {
-  display: block;
-  height: 1em;
-  overflow: visible;
-  fill: var(--apricot);
-}
-.logo-tape { fill: var(--turquoise); }
+/* The logo is one em tall. The English name is three times as long, so it is drawn lower. */
+.brand { display: inline-flex; flex: none; align-items: center; font-size: 30px; line-height: 1; }
+:lang(en) .brand { font-size: 15px; }
+.door .brand { margin-bottom: 14px; font-size: 64px; }
+:lang(en) .door .brand { font-size: 28px; }
 
 .btn {
   display: inline-flex;
@@ -77,30 +63,31 @@
   .icon-btn:hover { background: var(--wine-up); }
 }
 
+/* The round tape. Its rim is the song's colour, and the wound tape shows wherever there is no cover. */
 .cover {
   position: relative;
   display: block;
   flex: none;
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--shell, var(--wine-line));
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, transparent 0 7%, rgb(42 6 18 / 0.28) 7% 8.5%) 50% / 86% 86% no-repeat,
+    radial-gradient(circle, var(--reel) 60.5%, var(--rim, var(--shell, var(--wine-line))) 61.5%);
 }
 .cover img {
   position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
+  inset: 7%;
+  width: 86%;
+  height: 86%;
   object-fit: cover;
-  outline: 1px solid rgb(255 255 255 / 0.1);
-  outline-offset: -1px;
-  border-radius: inherit;
+  border-radius: 50%;
 }
 .cover svg {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
+.cover.turning { animation: reel 6s linear infinite; }
 
 .field {
   display: grid;
@@ -208,8 +195,8 @@
 }
 .sheet-head h2 {
   font-family: var(--display);
-  font-weight: 400;
-  font-size: 24px;
+  font-weight: 700;
+  font-size: 21px;
   line-height: 1.2;
 }
 .sheet-body {

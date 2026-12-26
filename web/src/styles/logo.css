@@ -1,0 +1,14 @@
+/* The letters are cream and the dot is apricot, for the dark pages. On a bright ground, set --logo and --logo-dot. */
+.logo {
+  display: block;
+  height: 1em;
+  overflow: visible;
+  fill: var(--logo, var(--cream));
+}
+.logo-dot {
+  fill: var(--logo-dot, var(--apricot));
+  transform-box: fill-box;
+}
+/* The dot nods to the music while a song is on. */
+.playing .logo-dot { animation: nod 0.5s ease-in-out infinite alternate; }
+@keyframes nod { to { transform: translateY(22%); } }

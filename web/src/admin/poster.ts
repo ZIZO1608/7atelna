@@ -19,7 +19,7 @@ export const savePicture = async (link: string, code: string): Promise<void> => 
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
   if (!blob) return;
   const url = URL.createObjectURL(blob);
-  Object.assign(document.createElement('a'), { href: url, download: `7atelna-${code}.png` }).click();
+  Object.assign(document.createElement('a'), { href: url, download: `hattelna-${code}.png` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
 
@@ -51,6 +51,6 @@ export const printPoster = ({ name, link, t }: { name: string; link: string; t: 
   if (foot) render(h(Logo, { name: t('brand') }), foot);
   document.body.append(poster);
   // The poster is hidden until it prints, so its fonts have to be asked for by name.
-  const fonts = ['700 40px "Aref Ruqaa"', '400 40px "Caveat Brush"', '400 40px Lalezar', '600 20px "Readex Pro Variable"'];
+  const fonts = ['700 40px "Aref Ruqaa"', '400 40px "Caveat Brush"', '700 40px "Alexandria Variable"', '600 20px "Readex Pro Variable"'];
   void Promise.allSettled(fonts.map((font) => document.fonts.load(font, `${poster.textContent}`))).then(() => window.print());
 };

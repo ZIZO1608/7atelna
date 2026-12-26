@@ -1,6 +1,6 @@
 /** Every word on every screen: Arabic first, English second. Edit the text here. */
 export const WORDS = {
-  brand: ['حطلنا', '7atelna'],
+  brand: ['حطلنا', 'Hattelna'],
   tagline: ['ما يطلبه الساهرون', 'Tonight, by request'],
   comma: ['، ', ', '],
   otherLang: ['English', 'عربي'],
@@ -89,7 +89,7 @@ export const WORDS = {
 
   // Guest: the app on the phone
   install: ['نزّلها عالموبايل', 'Put it on my phone'],
-  installTitle: ['حطلنا على شاشة موبايلك', '7atelna on your home screen'],
+  installTitle: ['حطلنا على شاشة موبايلك', 'Hattelna on your home screen'],
   installShare: ['اكبس زر المشاركة', 'Press the Share button'],
   installAdd: ['نزّل لتحت واختار «إضافة إلى الشاشة الرئيسية»', 'Scroll down and choose “Add to Home Screen”'],
   installOpen: ['افتحها من الأيقونة الجديدة، واكبس «نبّهني»', 'Open it from the new icon and press “Tell me”'],

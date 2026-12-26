@@ -33,7 +33,7 @@ export const MyMoment = ({ song, party, t, lang, site, onClose, onTell }: Props)
     setBusy(true);
     try {
       const drawn = await drawStory({ song, party: party.name, from: recall('name') ?? '', line: t('storyLine'), brand: t('brand'), site, rtl: lang === 'ar' });
-      const file = new File([drawn], '7atelna.png', { type: 'image/png' });
+      const file = new File([drawn], 'hattelna.png', { type: 'image/png' });
       const shared = navigator.canShare?.({ files: [file] }) && (await navigator.share({ files: [file] }).then(() => true, closedByGuest));
       // Browsers inside other apps can neither share nor save a file, so the picture itself goes on the page.
       if (!shared) setPicture(URL.createObjectURL(drawn));
@@ -50,7 +50,7 @@ export const MyMoment = ({ song, party, t, lang, site, onClose, onTell }: Props)
         <img class="story" src={picture} alt={`${t('storyLine')}: ${song.title}`} />
         <p class="story-hint">{t('storyHold')}</p>
         <div class="moment-acts">
-          <a class="btn btn-big btn-wide" href={picture} download="7atelna.png">
+          <a class="btn btn-big btn-wide" href={picture} download="hattelna.png">
             <Icon name="download" />
             {t('storySave')}
           </a>

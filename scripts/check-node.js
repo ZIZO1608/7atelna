@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 const [major, minor] = process.versions.node.split('.').map(Number);
 if (major < 22 || (major === 22 && minor < 18)) {
   console.error(`
-  7atelna needs Node.js 22.18 or newer. This computer has ${process.versions.node}.
+  Hattelna needs Node.js 22.18 or newer. This computer has ${process.versions.node}.
   Install the LTS version from https://nodejs.org, then run this again.
 `);
   process.exit(1);

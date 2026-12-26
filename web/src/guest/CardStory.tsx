@@ -8,5 +8,5 @@ type Props = { card: CardWords; party: string; site: string; t: Say; onClose: ()
 
 /** A greeting card as a picture for a story. */
 export const CardStory = ({ card, party, site, t, onClose, onFail }: Props) => (
-  <StoryView draw={() => drawCardStory({ card, party, brand: t('brand'), site })} file="7atelna-card.png" tape={CARD_TAPE[card.design]} label={t('cardStory')} alt={`${t('cardTitle')}: ${card.text}`} t={t} onClose={onClose} onFail={onFail} />
+  <StoryView draw={() => drawCardStory({ card, party, brand: t('brand'), site })} file="hattelna-card.png" tape={CARD_TAPE[card.design]} label={t('cardStory')} alt={`${t('cardTitle')}: ${card.text}`} t={t} onClose={onClose} onFail={onFail} />
 );

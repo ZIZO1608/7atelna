@@ -1,4 +1,4 @@
-# 7atelna (حطلنا)
+# Hattelna (حطلنا)
 
 Guests scan a QR and ask for a song. The DJ sees one live list, most wanted on top, and keeps using his own DJ program. النسخة العربية: [README-ar.md](README-ar.md)
 
@@ -90,4 +90,4 @@ The first start builds the pages by itself. Run `npm run build` after changing a
 
 All settings are listed in `.env.example`.
 
-Fonts: Lalezar, Readex Pro, Aref Ruqaa and Caveat Brush, all under the SIL Open Font License.
+Fonts: Alexandria, Readex Pro, Aref Ruqaa and Caveat Brush, all under the SIL Open Font License.

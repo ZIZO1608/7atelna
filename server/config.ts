@@ -28,7 +28,7 @@ export const config = {
   uploadDir: join(dataDir, 'uploads'),
   /** Empty means "make one up at start and print it". */
   adminPassword: process.env.ADMIN_PASSWORD ?? '',
-  /** The address guests open, e.g. https://7atelna.example.com. Empty means "whatever the browser shows". */
+  /** The address guests open, e.g. https://hattelna.example.com. Empty means "whatever the browser shows". */
   publicUrl: address(process.env.PUBLIC_URL),
   /** Behind Coolify/Traefik/nginx the visitor's address arrives in X-Forwarded-For. */
   trustProxy: isOn(process.env.TRUST_PROXY),

@@ -87,7 +87,7 @@ const MySong = ({ song, asked, t, maxUploadMb, api, onFail, onTell, onSent, onTa
 
   return (
     <li class={`spine mine-${song.status} ${song.needsFile ? 'wants-file' : ''}`} data-tape={song.color}>
-      <Cover song={song} size={52} />
+      <Cover song={song} size={52} spin={song.status === 'playing'} />
       <span class="words">
         <b dir="auto">{song.title}</b>
         <small>{statusOf(song, t)}</small>

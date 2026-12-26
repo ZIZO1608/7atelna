@@ -11,24 +11,31 @@ import '../styles/parts.css';
 /** The name of the app, as its logo. Give it `playing` where people can hear the song: the reel turns with it. */
 export const Brand = ({ t, playing = false }: { t: Say; playing?: boolean }) => (
   <span class="brand">
-    <Logo name={t('brand')} turning={playing} />
+    <Logo name={t('brand')} playing={playing} />
   </span>
 );
 
-/** Album art, or the tape itself when there is none. */
-export const Cover = ({ song, size = 48 }: { song: Pick<Song, 'cover'> & { color?: number }; size?: number }) => (
-  <span class="cover" data-tape={song.color} style={{ width: size, height: size }}>
+const TEETH = [0, 60, 120, 180, 240, 300];
+
+type CoverProps = {
+  song: Pick<Song, 'cover'> & { color?: number };
+  size?: number;
+  /** Turns while the song is on. */
+  spin?: boolean;
+};
+
+/** A round tape: a rim in the song's colour, its cover inside, and the toothed hub of a cassette in the middle. Without a cover you see the tape itself. */
+export const Cover = ({ song, size = 48, spin = false }: CoverProps) => (
+  <span class={`cover ${spin ? 'turning' : ''}`} data-tape={song.color} style={{ width: size, height: size }}>
     {song.cover ? (
       <img src={smallCover(song.cover)} alt="" width={size} height={size} loading="lazy" onError={(e) => (e.currentTarget.style.display = 'none')} />
     ) : null}
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <rect x="6" y="11" width="36" height="22" rx="3" fill="var(--cream)" />
-      <path d="M6 18h36v4.500H6z" fill="var(--s1, var(--apricot))" />
-      <path d="M6 22.500h36V27H6z" fill="var(--s2, var(--orange))" />
-      <rect x="11" y="16" width="26" height="13" rx="6.500" fill="var(--ink)" />
-      <circle cx="17.500" cy="22.500" r="3.600" fill="var(--cream)" />
-      <circle cx="30.500" cy="22.500" r="3.600" fill="var(--cream)" />
-      <path d="M13 42l2.500-5h17l2.500 5z" fill="var(--edge, var(--wine-up))" />
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="11" fill="var(--cream)" />
+      <circle cx="32" cy="32" r="7" fill="var(--ink)" />
+      {TEETH.map((angle) => (
+        <rect key={angle} x="30.7" y="24.7" width="2.6" height="4" rx="0.5" fill="var(--cream)" transform={`rotate(${angle} 32 32)`} />
+      ))}
     </svg>
   </span>
 );

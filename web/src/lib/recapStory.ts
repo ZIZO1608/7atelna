@@ -35,7 +35,7 @@ export const drawRecapStory = async ({ recap, party, t, site, rtl, color }: Nigh
   c.textBaseline = 'alphabetic';
   c.textAlign = 'center';
   c.fillStyle = on;
-  writeLine(c, t('recapTitle'), W / 2, 240, display, 150, W - 140);
+  writeLine(c, t('recapTitle'), W / 2, 240, display, 128, W - 140);
 
   // The paper, folded once like the one in a cassette's case.
   const [x, y, w, h] = [70, 380, W - 140, 1000];
@@ -47,7 +47,7 @@ export const drawRecapStory = async ({ recap, party, t, site, rtl, color }: Nigh
   c.restore();
   box(c, x, y, w, h, 36, CREAM);
   c.fillStyle = INK;
-  writeLine(c, party, W / 2, y + 112, display, 80, w - 120);
+  writeLine(c, party, W / 2, y + 112, display, 68, w - 120);
   stripes.forEach((stripe, i) => {
     c.fillStyle = stripe;
     c.fillRect(x, y + 152 + i * 12, w, 12);
@@ -60,7 +60,7 @@ export const drawRecapStory = async ({ recap, party, t, site, rtl, color }: Nigh
     const line = y + 288 + i * step;
     c.textAlign = rtl ? 'right' : 'left';
     c.fillStyle = edge;
-    c.font = display(60);
+    c.font = display(52);
     c.fillText(String(i + 1), near, line);
     c.fillStyle = INK;
     // Both hands, because a list mixes the two alphabets.
@@ -71,7 +71,7 @@ export const drawRecapStory = async ({ recap, party, t, site, rtl, color }: Nigh
       c.globalAlpha = 1;
     }
     c.textAlign = rtl ? 'left' : 'right';
-    c.font = display(56);
+    c.font = display(48);
     c.fillText(String(song.votes), far, line);
   });
 
@@ -84,7 +84,7 @@ export const drawRecapStory = async ({ recap, party, t, site, rtl, color }: Nigh
   ];
   numbers.forEach(([n, what], i) => {
     const middle = W / 2 + (i - 1) * 310 * inward;
-    c.font = display(92);
+    c.font = display(78);
     c.fillText(String(n), middle, 1500);
     writeLine(c, what, middle, 1552, text, 32, 290);
   });

@@ -1,5 +1,5 @@
 /** Outgoing requests: short timeouts, a size cap, and never to an address a guest chose freely. */
-const AGENT = 'Mozilla/5.0 (compatible; 7atelna/1.0; song request page)';
+const AGENT = 'Mozilla/5.0 (compatible; Hattelna/1.0; song request page)';
 const MAX_BYTES = 1_500_000;
 
 type Options = {

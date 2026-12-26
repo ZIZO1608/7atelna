@@ -1,5 +1,5 @@
 {
-  "name": "7atelna",
+  "name": "hattelna",
   "version": "1.0.0",
   "description": "Song requests for the DJ: guests scan a QR, the DJ gets a live list. Works next to any DJ program.",
   "private": true,
@@ -25,10 +25,10 @@
     "web-push": "4.0.0"
   },
   "devDependencies": {
+    "@fontsource-variable/alexandria": "6.0.0",
     "@fontsource-variable/readex-pro": "5.3.1",
     "@fontsource/aref-ruqaa": "5.3.1",
     "@fontsource/caveat-brush": "5.3.1",
-    "@fontsource/lalezar": "5.3.1",
     "@types/node": "24.19.4",
     "@types/web-push": "3.6.4",
     "preact": "10.29.8",

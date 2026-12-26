@@ -93,7 +93,7 @@ export const RecapView = ({ api, party, mine, lang, t, site, onFail }: Props) =>
         )}
       </section>
       {story && (
-        <StoryView draw={() => drawRecapStory({ recap, party: party.name, t, site, rtl: lang === 'ar', color })} file="7atelna-tape.png" tape={color} label={t('recapShare')} alt={`${t('recapTitle')}: ${party.name}`} t={t} onClose={() => setStory(false)} onFail={onFail} />
+        <StoryView draw={() => drawRecapStory({ recap, party: party.name, t, site, rtl: lang === 'ar', color })} file="hattelna-tape.png" tape={color} label={t('recapShare')} alt={`${t('recapTitle')}: ${party.name}`} t={t} onClose={() => setStory(false)} onFail={onFail} />
       )}
     </>
   );

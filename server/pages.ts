@@ -56,8 +56,8 @@ export class Pages {
   /** The page, with the party's name in the tags WhatsApp and Instagram read when someone shares the link. */
   html(name: keyof typeof FILES, about: { title?: string | undefined; url: string }): string {
     const file = this.#files.get(`/${FILES[name]}`);
-    if (!file) return '<!doctype html><meta charset="utf-8"><title>7atelna</title><p>The site is not built yet. Run: npm run build';
-    const title = about.title ? `حطلنا | ${about.title}` : 'حطلنا | 7atelna';
+    if (!file) return '<!doctype html><meta charset="utf-8"><title>Hattelna</title><p>The site is not built yet. Run: npm run build';
+    const title = about.title ? `حطلنا | ${about.title}` : 'حطلنا | Hattelna';
     return new TextDecoder()
       .decode(file.plain)
       .replaceAll('__TITLE__', escapeHtml(title))

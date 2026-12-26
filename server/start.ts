@@ -15,7 +15,7 @@ import { Signer } from './secrets.ts';
 
 const SWEEP_MS = 30_000;
 
-/** True when it is 7atelna itself that already answers on this port, and not some other program. */
+/** True when it is Hattelna itself that already answers on this port, and not some other program. */
 const alreadyRuns = (port: number): Promise<boolean> =>
   fetch(`http://127.0.0.1:${port}/api/where`, { signal: AbortSignal.timeout(2000) })
     .then((answer) => answer.json())
@@ -27,7 +27,7 @@ export const explainStart = async (error: unknown, config: Config): Promise<neve
   const { code = '', syscall = '' }: NodeJS.ErrnoException = error instanceof Error ? error : new Error();
   if (code === 'EADDRINUSE' && (await alreadyRuns(config.port))) {
     // A second one on another port would share the list with nobody: guests on one, the DJ on the other.
-    console.error(`\n  7atelna is already running. Open http://localhost:${config.port}/admin, or close the window it runs in and start again.\n`);
+    console.error(`\n  Hattelna is already running. Open http://localhost:${config.port}/admin, or close the window it runs in and start again.\n`);
   } else if (code === 'EADDRINUSE') {
     console.error(`\n  Another program uses port ${config.port}. Close it, or put PORT=3001 in a file named .env here.\n`);
   } else if (code === 'EACCES' && syscall === 'listen') {

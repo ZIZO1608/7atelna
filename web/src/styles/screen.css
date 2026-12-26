@@ -22,18 +22,18 @@
 }
 .wall-head h1 {
   min-width: 0;
-  margin-bottom: -0.3em;
-  padding-bottom: 0.3em;
+  margin-block: -0.3em;
+  padding-block: 0.3em;
   font-family: var(--display);
-  font-weight: 400;
-  font-size: calc(4.400 * var(--u));
+  font-weight: 700;
+  font-size: calc(3.78 * var(--u));
   line-height: 1.15;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .wall .brand { font-size: calc(3.900 * var(--u)); }
-:lang(en) .wall .brand { font-size: calc(2.800 * var(--u)); }
+:lang(en) .wall .brand { font-size: calc(1.9 * var(--u)); }
 
 .wall-now {
   position: relative;
@@ -112,9 +112,9 @@
 .wall-qr div { display: grid; gap: calc(0.200 * var(--u)); }
 .wall-qr b {
   font-family: var(--display);
-  font-weight: 400;
-  font-size: calc(2.900 * var(--u));
-  line-height: 1.15;
+  font-weight: 700;
+  font-size: calc(2.35 * var(--u));
+  line-height: 1.32;
 }
 .wall-qr span { font-size: calc(1.150 * var(--u)); }
 .wall-qr bdi { font-size: calc(1.350 * var(--u)); font-weight: 600; overflow-wrap: anywhere; text-align: end; }
@@ -123,8 +123,8 @@
 .wall-rows h2 {
   margin-bottom: calc(0.500 * var(--u));
   font-family: var(--display);
-  font-weight: 400;
-  font-size: calc(1.900 * var(--u));
+  font-weight: 700;
+  font-size: calc(1.63 * var(--u));
 }
 .wall-rows ul { position: relative; display: grid; gap: calc(0.700 * var(--u)); }
 /* Takes the room between the QR and the sponsor. A row that does not fit there whole wraps into a second column, out of sight. */
@@ -142,15 +142,15 @@
   background: var(--shell);
   color: var(--on);
   font-family: var(--display);
-  font-size: calc(2 * var(--u));
+  font-weight: 700;
+  font-size: calc(1.72 * var(--u));
   line-height: 1;
 }
 .wall-rows .cover {
   width: calc(3.600 * var(--u)) !important;
   height: calc(3.600 * var(--u)) !important;
-  border-radius: calc(0.800 * var(--u));
 }
-.wall-rows .words b { font-size: calc(1.500 * var(--u)); line-height: 1.3; }
+.wall-rows .words b { margin-top: -0.2em; padding-top: 0.2em; font-size: calc(1.500 * var(--u)); line-height: 1.3; }
 .wall-rows .words small { font-size: calc(1.100 * var(--u)); }
 
 .wall-sponsor {
@@ -170,12 +170,13 @@
 .wall-clock {
   flex: none;
   margin-inline-start: auto;
-  padding: 0.12em 0.5em 0;
+  padding: 0 0.5em;
   border-radius: 0.4em;
   background: var(--apricot);
   color: var(--ink);
   font-family: var(--display);
-  font-size: calc(3 * var(--u));
+  font-weight: 700;
+  font-size: calc(2.6 * var(--u));
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
 }
@@ -194,18 +195,19 @@
 }
 .wall-battle canvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
 .battle-head { display: flex; align-items: center; justify-content: center; gap: calc(2 * var(--u)); min-height: calc(7.500 * var(--u)); }
-.battle-head h2 { font-family: var(--display); font-weight: 400; font-size: calc(5.200 * var(--u)); line-height: 1.2; color: var(--apricot); }
+.battle-head h2 { font-family: var(--display); font-weight: 700; font-size: calc(4.5 * var(--u)); line-height: 1.35; color: var(--apricot); }
 .battle-clock {
   display: grid;
   place-items: center;
+  flex: none;
   width: calc(7.500 * var(--u));
   height: calc(7.500 * var(--u));
-  padding-top: 0.12em;
   border-radius: 50%;
   background: var(--cream);
   color: var(--ink);
   font-family: var(--display);
-  font-size: calc(4.200 * var(--u));
+  font-weight: 700;
+  font-size: calc(3.6 * var(--u));
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -216,7 +218,7 @@
 .battle-side .tape-write { height: 9.200em; }
 .battle-side .tape-title { font-size: 3em; }
 .battle-side .tape-title.long { font-size: 2.100em; }
-.battle-count { font-family: var(--display); font-weight: 400; font-size: calc(6 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; animation: battle-tick 0.35s ease-out; }
+.battle-count { font-family: var(--display); font-weight: 700; font-size: calc(5.2 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; animation: battle-tick 0.35s ease-out; }
 .battle-side.won { transform: scale(1.080); }
 .battle-side.lost { transform: translateY(calc(2 * var(--u))) rotate(-5deg) scale(0.820); opacity: 0.4; }
 .battle-pull { display: flex; align-items: center; height: calc(4.500 * var(--u)); }
@@ -275,10 +277,12 @@
   .wall-rows .words small { font-size: calc(1.450 * var(--u)); }
   .wall-qr bdi { font-size: calc(1.500 * var(--u)); }
   .wall-rows .words b { font-size: calc(1.800 * var(--u)); }
-  .wall-rows h2 { font-size: calc(2.300 * var(--u)); }
+  .wall-rows h2 { font-size: calc(2 * var(--u)); }
   .wall-sponsor { font-size: calc(1.600 * var(--u)); }
   .wall-battle { --half: calc((100 * var(--vw) - 48px) / 2); padding: calc(1.500 * var(--u)) 16px; }
-  .wall-tools { position: static; padding: 0 16px calc(3 * var(--u)); background: var(--wine-deep); }
+  .battle-head h2 { font-size: calc(3.2 * var(--u)); }
+  .battle-side .tape-artist { font-size: max(1.3em, 9px); }
+  .wall-tools { position: static; flex-wrap: wrap; padding: 0 16px calc(3 * var(--u)); background: var(--wine-deep); }
   .quiet .wall-tools { opacity: 1; }
 }
 /* Nobody scrolls a TV, so on an upright one everything has to fit. */

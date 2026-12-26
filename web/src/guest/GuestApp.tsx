@@ -13,7 +13,6 @@ import { CardArt } from '../ui/CardArt.tsx';
 import { CountdownShow, FINALE } from '../ui/CountdownShow.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Brand, Cover, NoteBar } from '../ui/parts.tsx';
-import { Reels } from '../ui/Tape.tsx';
 import { AppDoor, InstallSheet } from './AppDoor.tsx';
 import { BattleBox } from './BattleBox.tsx';
 import { CardMaker, CardPreview, MyCards } from './CardMaker.tsx';
@@ -386,7 +385,7 @@ const NowBand = ({ song, t, onReact, onShare }: { song: Song; t: Say; onReact: (
   return (
     <section class="now spin" data-tape={song.color} aria-label={t('nowPlaying')}>
       <div class="now-song">
-        <Reels wind={0.5} />
+        <Cover song={song} size={64} spin />
         <span class="words">
           <small>{t('nowPlaying')}</small>
           <b dir="auto">{song.title}</b>

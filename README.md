@@ -6,9 +6,9 @@ There are four pages:
 
 | Page | Who it is for |
 | --- | --- |
-| `/CODE` | Guests. They search for a song, paste a link, send the file, or write a greeting card. No account, nothing to install. |
+| `/CODE` | Guests. They search for a song, paste a link, send the file, write a greeting card, or vote in a song battle. No account, nothing to install, though it can go on the home screen. |
 | `/dj/CODE#k=KEY` | The DJ. Copy a name with one press, line songs up, get the files guests send. |
-| `/screen/CODE` | A TV or projector. What is playing, what is wanted, the QR, and greeting cards the DJ picked. |
+| `/screen/CODE` | A TV or projector. What is playing, what is wanted, the QR, the countdown, song battles, sponsors, and the cards and messages the DJ picked. |
 | `/admin` | You. Create the party, print the QR poster, send the DJ his link. |
 
 ## Try it on your laptop
@@ -45,11 +45,12 @@ It also runs from a laptop on the venue's Wi-Fi with `npm start`. Guests then ha
 Take five minutes on the real address:
 
 - [ ] Create the party in `/admin` and check when it ends. At that time the QR stops and uploaded files are deleted.
-- [ ] Scan the QR with a phone that uses mobile data.
+- [ ] For 31 December, leave “Countdown to midnight” ticked. For any other party the DJ starts it under **Screen**.
+- [ ] Scan the QR with a phone that uses mobile data, and press “Tell me when my song is coming”. On an iPhone, put the page on the home screen first.
 - [ ] Search for a song, paste a YouTube link, and send a file.
 - [ ] Open the DJ link on the laptop. Press Copy and paste into the DJ program's search.
 - [ ] In Chrome or Edge, press "Choose a folder for files". Songs guests send land there by themselves.
-- [ ] Open the big screen link and press Full screen. That press also lets the greeting cards play their sound. The sound button next to it turns it off.
+- [ ] Open the big screen link and press Full screen. That press also lets the cards and the countdown play their sound. The sound button next to it turns it off.
 - [ ] Turn off sleep on the computer behind the TV.
 - [ ] Print the poster.
 
@@ -62,7 +63,14 @@ The DJ needs no explanation from you. A one-minute tour opens the first time he 
 - **Saving into a folder by itself** needs Chrome or Edge on a computer, and https or `localhost`. Elsewhere the DJ gets a Download button on the request.
 - **Song search** uses Deezer, then the iTunes store. Neither needs a key. If both are down, guests can still type a song and send it.
 - **Words guests type** are seen by the DJ only, until he picks the song. The DJ can mute a phone.
-- **Greeting cards:** a guest picks an occasion, writes up to 90 characters and can watch the card first. The DJ finds it under **Cards** and presses “Show it”, and the cassette opens on the big screen. The DJ can take it off again at any moment. Each guest can have one card waiting. The share button next to a card turns it into a story picture, also after the party.
+- **Greeting cards:** a guest picks an occasion, writes up to 90 characters and can watch the card first. The DJ finds it under **Screen** and presses “Show it”, and the cassette opens on the big screen. The DJ can take it off again at any moment. Each guest can have one card waiting. The share button next to a card turns it into a story picture, also after the party.
+- **Countdown:** the last 60 seconds fill the big screen and the last 10 every phone that has the page open, then fireworks. The DJ sets it under **Screen**, for midnight or from this second, and can stop it. It follows the server's clock, so all screens change together.
+- **Messages:** “Last requests!”, “Cake time!” or the DJ's own words, on the big screen with one press.
+- **Song battle** (a tick when you make the party): the DJ picks two songs, everybody votes for one minute, and the big screen shows who is winning.
+- **The night on tape** (a tick too): after the party the same link shows what played and the most wanted song, with a picture to share.
+- **Sponsors:** up to 8 for a party. They take turns on the big screen and are listed on the guests' page. The party's card in `/admin` shows how many guests, requests and votes there were.
+- **Your own code:** 3 to 24 English letters and numbers, such as `NYE2027`. Leave it empty and one is made for you.
+- **Notifications** reach a guest whose page is closed: the DJ accepted the song, is playing it, needs the file, or shows the card. They need https. Android can use them in the browser. An iPhone (iOS 16.4 or newer) allows them only after “Add to Home Screen”, and the page shows the steps. The keys are made on the first start and live in `push.json` in the data folder. If that file is lost, guests have to open the page again.
 - **Limits:** one new request every 10 minutes per phone (change it in the DJ's settings), voting is always open.
 
 ## Change things
@@ -72,7 +80,8 @@ The DJ needs no explanation from you. A one-minute tour opens the first time he 
 | Every word, Arabic and English, the app's name included | `web/src/lib/words.ts` |
 | The guided tours | `web/src/guest/tours.ts`, `web/src/dj/tours.ts`, `web/src/admin/tours.ts` |
 | Greeting card pictures and animation | `web/src/ui/CardArt.tsx`, `web/src/ui/CardShow.tsx`, `web/src/styles/card.css` |
-| Greeting card sounds | `web/src/ui/sound.ts` |
+| The countdown, the DJ's messages, the battle | `web/src/ui/CountdownShow.tsx`, `web/src/ui/SayShow.tsx`, `web/src/screen/BattleWall.tsx` |
+| Sounds | `web/src/ui/sound.ts` |
 | Colours and fonts | `web/src/styles/base.css` |
 | The picture shown when the link is shared | `web/public/share.png` |
 | Rules: who may ask, what merges, what the DJ can do | `server/party.ts` |

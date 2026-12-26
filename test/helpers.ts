@@ -103,6 +103,7 @@ export const startApp = async (overrides: Partial<Config> = {}, password = PASSW
     dataDir: dir,
     uploadDir: join(dir, 'uploads'),
     port: 0,
+    pushDelayMs: 50,
     deezerUrl: music.url,
     itunesUrl: music.url,
     maxUploadMb: 1,

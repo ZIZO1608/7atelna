@@ -2,6 +2,9 @@
 export const length = (seconds: number | null): string =>
   seconds ? `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}` : '';
 
+/** 754 → "12:34", for a clock that runs down. */
+export const runDown = (seconds: number): string => `${Math.floor(Math.max(0, seconds) / 60)}:${String(Math.max(0, seconds) % 60).padStart(2, '0')}`;
+
 /** The hour as the phone's owner writes it, in Western digits. */
 export const clock = (at: number): string =>
   new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });

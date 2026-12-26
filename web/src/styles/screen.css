@@ -161,6 +161,71 @@
   background: var(--wine-up);
   font-size: calc(1.250 * var(--u));
 }
+.wall-sponsor p { min-height: 2.7em; display: grid; align-content: center; animation: sponsor-in 0.5s ease-out; }
+.wall-sponsor span { display: flex; justify-content: center; gap: calc(0.500 * var(--u)); }
+.wall-sponsor i { width: calc(0.500 * var(--u)); height: calc(0.500 * var(--u)); border-radius: 50%; background: var(--wine-line); }
+.wall-sponsor .on { background: var(--apricot); }
+@keyframes sponsor-in { from { opacity: 0; transform: translateY(60%); } }
+
+.wall-clock {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0.12em 0.5em 0;
+  border-radius: 0.4em;
+  background: var(--apricot);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: calc(3 * var(--u));
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+/* ---- a battle, where the song that is on usually is ---- */
+.wall-battle {
+  --half: calc(28 * var(--u));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: calc(1.500 * var(--u));
+  min-width: 0;
+  min-height: 0;
+  padding: calc(1.500 * var(--u)) calc(3 * var(--u)) calc(3 * var(--u));
+}
+.wall-battle canvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+.battle-head { display: flex; align-items: center; justify-content: center; gap: calc(2 * var(--u)); min-height: calc(7.500 * var(--u)); }
+.battle-head h2 { font-family: var(--display); font-weight: 400; font-size: calc(5.200 * var(--u)); line-height: 1.2; color: var(--apricot); }
+.battle-clock {
+  display: grid;
+  place-items: center;
+  width: calc(7.500 * var(--u));
+  height: calc(7.500 * var(--u));
+  padding-top: 0.12em;
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: calc(4.200 * var(--u));
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.battle-clock.hurry { background: var(--orange); }
+.battle-sides { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; }
+.battle-side { display: grid; justify-items: center; gap: calc(1 * var(--u)); transition: transform 0.9s cubic-bezier(0.3, 1.4, 0.4, 1), opacity 0.9s; }
+.battle-side .tape { --w: var(--half); }
+.battle-side .tape-write { height: 9.200em; }
+.battle-side .tape-title { font-size: 3em; }
+.battle-side .tape-title.long { font-size: 2.100em; }
+.battle-count { font-family: var(--display); font-weight: 400; font-size: calc(6 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; animation: battle-tick 0.35s ease-out; }
+.battle-side.won { transform: scale(1.080); }
+.battle-side.lost { transform: translateY(calc(2 * var(--u))) rotate(-5deg) scale(0.820); opacity: 0.4; }
+.battle-pull { display: flex; align-items: center; height: calc(4.500 * var(--u)); }
+.battle-pull i { flex: 1 1 0; min-width: 0; height: 100%; background: linear-gradient(to bottom, var(--s1) 0 25%, var(--shell) 25% 75%, var(--s2) 75%); transition: flex-grow 0.6s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.battle-pull i:first-child { border-start-start-radius: calc(1.200 * var(--u)); border-end-start-radius: calc(1.200 * var(--u)); }
+.battle-pull i:last-child { border-start-end-radius: calc(1.200 * var(--u)); border-end-end-radius: calc(1.200 * var(--u)); }
+.battle-pull span { flex: none; z-index: 1; margin-inline: calc(-1 * var(--u)); }
+.battle-pull .tape-reels { height: calc(6 * var(--u)); }
+@keyframes battle-tick { from { transform: scale(1.350); } }
 
 .wall-fly { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 /* On an upright screen the wall scrolls, and a card belongs to what is in view. */
@@ -212,6 +277,7 @@
   .wall-rows .words b { font-size: calc(1.800 * var(--u)); }
   .wall-rows h2 { font-size: calc(2.300 * var(--u)); }
   .wall-sponsor { font-size: calc(1.600 * var(--u)); }
+  .wall-battle { --half: calc((100 * var(--vw) - 48px) / 2); padding: calc(1.500 * var(--u)) 16px; }
   .wall-tools { position: static; padding: 0 16px calc(3 * var(--u)); background: var(--wine-deep); }
   .quiet .wall-tools { opacity: 1; }
 }
@@ -226,6 +292,7 @@
   }
   .wall-deck { font-size: calc(var(--tape) / 36); }
   .wall-now .tape { --w: var(--tape); }
+  .wall-battle { --half: min(calc((100 * var(--vw) - 48px) / 2), calc(22 * var(--vh))); flex: none; }
   .wall-side { flex: 1; padding: calc(1.500 * var(--u)); }
   .wall-qr { grid-template-columns: min(30%, calc(14 * var(--u))) minmax(0, 1fr); }
   .wall-tools { position: absolute; padding: 0; background: none; }

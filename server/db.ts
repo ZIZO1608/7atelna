@@ -114,6 +114,54 @@ ALTER TABLE votes ADD COLUMN shown_note TEXT NOT NULL DEFAULT '';
 UPDATE votes SET shown_note = note, shown_name = (SELECT name FROM guests WHERE guests.id = votes.guest_id)
   WHERE song_id IN (SELECT id FROM songs WHERE status IN ('next', 'playing'));
 `,
+  `
+ALTER TABLE parties ADD COLUMN battles INTEGER NOT NULL DEFAULT 0 CHECK (battles IN (0, 1));
+ALTER TABLE parties ADD COLUMN recap INTEGER NOT NULL DEFAULT 0 CHECK (recap IN (0, 1));
+ALTER TABLE parties ADD COLUMN countdown_at INTEGER;
+ALTER TABLE parties ADD COLUMN countdown_kind TEXT NOT NULL DEFAULT 'party';
+ALTER TABLE parties ADD COLUMN countdown_text TEXT NOT NULL DEFAULT '';
+
+-- A party can have several sponsors. The three old columns on parties stay behind unread, so the version before
+-- this one still opens the database.
+CREATE TABLE sponsors (
+  party_id INTEGER NOT NULL REFERENCES parties(id) ON DELETE CASCADE,
+  place    INTEGER NOT NULL,
+  name     TEXT    NOT NULL CHECK (length(name) > 0),
+  line     TEXT    NOT NULL DEFAULT '',
+  url      TEXT    NOT NULL DEFAULT '',
+  PRIMARY KEY (party_id, place)
+) STRICT, WITHOUT ROWID;
+INSERT INTO sponsors (party_id, place, name, line, url)
+  SELECT id, 0, sponsor_name, sponsor_line, sponsor_url FROM parties WHERE sponsor_name <> '';
+
+CREATE TABLE battles (
+  id       INTEGER PRIMARY KEY,
+  party_id INTEGER NOT NULL REFERENCES parties(id) ON DELETE CASCADE,
+  song_a   INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  song_b   INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+  ends_at  INTEGER NOT NULL,
+  CHECK (song_a <> song_b)
+) STRICT;
+CREATE INDEX battles_by_party ON battles (party_id);
+CREATE INDEX battles_by_song_a ON battles (song_a);
+CREATE INDEX battles_by_song_b ON battles (song_b);
+CREATE TABLE battle_votes (
+  battle_id INTEGER NOT NULL REFERENCES battles(id) ON DELETE CASCADE,
+  guest_id  INTEGER NOT NULL REFERENCES guests(id) ON DELETE CASCADE,
+  side      INTEGER NOT NULL CHECK (side IN (0, 1)),
+  PRIMARY KEY (battle_id, guest_id)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX battle_votes_by_guest ON battle_votes (guest_id);
+
+-- Where to reach a phone whose page is closed. Gone with the party's files once it is over.
+CREATE TABLE phones (
+  guest_id INTEGER PRIMARY KEY REFERENCES guests(id) ON DELETE CASCADE,
+  endpoint TEXT    NOT NULL,
+  p256dh   TEXT    NOT NULL,
+  auth     TEXT    NOT NULL,
+  lang     TEXT    NOT NULL CHECK (lang IN ('ar', 'en'))
+) STRICT;
+`,
 ];
 
 export type Db = DatabaseSync;

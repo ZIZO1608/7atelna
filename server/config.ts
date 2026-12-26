@@ -37,6 +37,10 @@ export const config = {
   /** Store country for the backup song search. */
   musicCountry: process.env.MUSIC_COUNTRY ?? 'AE',
   deezerUrl: process.env.DEEZER_URL ?? 'https://api.deezer.com',
+  /** Only the tests fill this in: one address that may be sent notifications besides the real push services. */
+  pushUrl: '',
+  /** Long enough for a DJ who pressed the wrong row to take it back before a phone buzzes. */
+  pushDelayMs: 4000,
   itunesUrl: process.env.ITUNES_URL ?? 'https://itunes.apple.com',
 };
 

@@ -354,3 +354,38 @@
 .dj-card-acts { grid-column: 1 / -1; display: flex; gap: 8px; }
 .dj-card-acts .btn { flex: 1; padding-inline: 12px; }
 .icon-btn.muted { background: #ffd2c4; color: var(--ink); }
+
+/* ---- the big screen's own panel ---- */
+.tabs-wide button { flex: 1 1 auto; min-width: 0; padding-inline: 6px; white-space: nowrap; }
+.tabs .num { display: inline-block; min-width: 20px; margin-inline-start: 4px; padding: 0 5px; border-radius: 11px; background: var(--apricot); color: var(--ink); font-size: 14px; }
+.say-ready { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.say-ready button {
+  min-height: 64px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--shell);
+  color: var(--on);
+  font-family: var(--display);
+  font-size: 21px;
+  line-height: 1.2;
+  transition: transform 0.12s ease-out;
+}
+.say-ready button:active { transform: scale(0.97); }
+.say-ready button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.say-own { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two .btn { padding-inline: 8px; }
+.count-set { display: grid; gap: 10px; padding: 14px; border-radius: 20px; background: var(--wine-deep); }
+.count-bar { background: var(--turquoise); }
+.count-bar b { font-variant-numeric: tabular-nums; }
+.battle-pick, .battle-list { display: grid; gap: 8px; }
+.battle-pick button, .battle-list li { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 6px; padding-inline-end: 14px; border-radius: 16px; background: var(--wine-deep); text-align: start; }
+.battle-pick .count, .battle-list .count { flex: none; align-self: center; font-size: 24px; min-height: 48px; border-radius: 10px; }
+.battle-pick svg { visibility: hidden; }
+.battle-pick [aria-pressed='true'] { background: var(--shell); color: var(--on); }
+.battle-pick [aria-pressed='true'] svg { visibility: visible; }
+.battle-pick [aria-pressed='true'] small { color: inherit; }
+.battle-pick [aria-pressed='true'] .count { background: var(--cream); color: var(--ink); }
+.battle-list .won { box-shadow: 0 0 0 3px var(--turquoise); }
+.battle-state { font-family: var(--display); font-size: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+.battle-go { position: sticky; bottom: 0; box-shadow: 0 0 0 10px var(--wine-up); }

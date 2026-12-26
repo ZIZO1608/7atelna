@@ -100,6 +100,40 @@ export const scoreCard = (c: BaseAudioContext, out: AudioNode, design: CardDesig
   }
 };
 
+/** Runs a sound now, if this browser allows it and nobody turned it off. */
+const now = (score: (c: AudioContext, out: AudioNode, at: number) => void): void => {
+  if (!soundWanted() || !soundAwake()) return;
+  const c = context();
+  const limit = c.createDynamicsCompressor();
+  limit.connect(c.destination);
+  score(c, limit, c.currentTime + 0.02);
+  setTimeout(() => limit.disconnect(), 8000);
+};
+
+/** One second of the countdown. The last three sound higher. */
+export const playBeat = (left: number): void =>
+  now((c, out, at) => {
+    thud(c, out, at, 0.8);
+    tone(c, out, at, left <= 3 ? 84 : 72, 0.5, 0.22);
+  });
+
+/** Zero: a chord that climbs, and fireworks. */
+export const playCheer = (): void =>
+  now((c, out, at) => {
+    [60, 64, 67, 72, 76, 79, 84, 88].forEach((midi, i) => tone(c, out, at + i * 0.07, midi, 3, 0.2));
+    [0, 0.7, 1.5, 2.1, 3, 3.9].forEach((later) => {
+      thud(c, out, at + later, 0.7);
+      hiss(c, out, at + later, 1, 0.24, 2400, 400);
+    });
+  });
+
+/** The DJ has something to say. */
+export const playSay = (): void =>
+  now((c, out, at) => {
+    hiss(c, out, at, 0.5, 0.3, 300, 2400, 0.35);
+    [67, 72, 79].forEach((midi, i) => tone(c, out, at + 0.45 + i * 0.12, midi, 1.6, 0.24));
+  });
+
 /** Plays a card's sound, if this browser allows it and nobody turned it off. Returns the way to stop it. */
 export const playCard = (design: CardDesign, opens: number): (() => void) => {
   if (!soundWanted()) return () => undefined;

@@ -29,6 +29,7 @@ import { log } from './log.ts';
 import type { Catalog } from './music/catalog.ts';
 import { findLink, readLink, youtubeIdOf } from './music/links.ts';
 import type { FileRow, GuestRow, Parties, PartyRow } from './party.ts';
+import type { Phones } from './phones.ts';
 import type { Pages } from './pages.ts';
 import { randomKey, sameText, sha256, type Signer } from './secrets.ts';
 import { cleanText, splitTitle } from '../shared/text.ts';
@@ -41,6 +42,7 @@ export type Deps = {
   config: Config;
   adminPassword: string;
   parties: Parties;
+  phones: Phones;
   hub: Hub;
   catalog: Catalog;
   signer: Signer;
@@ -50,6 +52,7 @@ export type Deps = {
 
 const DAY = 24 * 3_600_000;
 const GUEST_COOKIE = '7atelna_guest';
+const GUEST_TOKEN = /^[\w-]{20,64}$/;
 const ADMIN_COOKIE = '7atelna_admin';
 /** Stays after signing out. It opens nothing, it only says that this browser knew the password once. */
 const KNOWN_COOKIE = '7atelna_known';
@@ -75,7 +78,7 @@ const SECURITY_HEADERS: Record<string, string> = {
 };
 
 export const createApp = (deps: Deps): Hono<Env> => {
-  const { config, parties, hub, catalog, signer, pages } = deps;
+  const { config, parties, phones, hub, catalog, signer, pages } = deps;
   const app = new Hono<Env>();
 
   const limits = {
@@ -84,6 +87,8 @@ export const createApp = (deps: Deps): Hono<Env> => {
     link: new RateLimit(20, 60_000),
     upload: new RateLimit(6, 10 * 60_000),
     card: new RateLimit(6, 10 * 60_000),
+    battle: new RateLimit(30, 60_000),
+    phone: new RateLimit(20, 60_000),
     vote: new RateLimit(60, 60_000),
     react: new RateLimit(80, 20_000),
     login: new RateLimit(8, 10 * 60_000),
@@ -131,10 +136,21 @@ export const createApp = (deps: Deps): Hono<Env> => {
 
   const party = (c: Ctx): PartyRow => parties.byCode(c.req.param('code') ?? '');
 
+  /** Lets the app on the home screen go on as the guest who installed it. iPhones give that app an empty cookie jar. */
+  const passOf = (c: Ctx, of: PartyRow): string => {
+    const token = getCookie(c, GUEST_COOKIE);
+    return token && GUEST_TOKEN.test(token) ? `?pass=${signer.sign('pass', `${of.id}-${token}`, 7 * DAY)}` : '';
+  };
+
+  const usePass = (c: Ctx, of: PartyRow, pass: string): void => {
+    const [, partyId, token] = signer.verify('pass', pass)?.match(/^(\d+)-(.+)$/) ?? [];
+    if (token && Number(partyId) === of.id) cookie(c, GUEST_COOKIE, token, 60 * DAY);
+  };
+
   /** The guest behind this phone. The cookie is only a random token, and only its hash is stored. */
   const guest = (c: Ctx, of: PartyRow): GuestRow => {
     let token = getCookie(c, GUEST_COOKIE);
-    if (!token || !/^[\w-]{20,64}$/.test(token)) {
+    if (!token || !GUEST_TOKEN.test(token)) {
       spend(limits.newcomer, address(c));
       token = randomKey();
       cookie(c, GUEST_COOKIE, token, 60 * DAY);
@@ -372,6 +388,60 @@ export const createApp = (deps: Deps): Hono<Env> => {
     return c.json({ ok: true });
   });
 
+  app.post('/api/p/:code/battle/:battle', async (c) => {
+    const of = party(c);
+    const who = guest(c, of);
+    spend(limits.battle, who.id);
+    parties.checkWelcome(of, who);
+    parties.battles.vote(of.id, id(c, 'battle'), who.id, (await body<{ side: number }>(c)).side);
+    return c.json({ ok: true });
+  });
+
+  /** What a phone needs to know to put the party on its home screen. */
+  app.get('/api/p/:code/app.webmanifest', (c) => {
+    const of = party(c);
+    c.header('Content-Type', 'application/manifest+json');
+    return c.body(
+      JSON.stringify({
+        id: '/',
+        name: 'حطلنا',
+        short_name: 'حطلنا',
+        lang: 'ar',
+        dir: 'rtl',
+        start_url: `/${of.code}${passOf(c, of)}`,
+        scope: '/',
+        display: 'standalone',
+        background_color: '#400a20',
+        theme_color: '#400a20',
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-mask-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      }),
+    );
+  });
+
+  app.get('/api/push-key', (c) => c.json({ key: phones.publicKey }));
+
+  app.post('/api/p/:code/phone', async (c) => {
+    const of = party(c);
+    const who = guest(c, of);
+    spend(limits.phone, who.id);
+    parties.checkWelcome(of, who);
+    phones.remember(who.id, await body(c));
+    return c.json({ ok: true });
+  });
+
+  app.delete('/api/p/:code/phone', (c) => {
+    const of = party(c);
+    phones.drop(guest(c, of).id);
+    return c.json({ ok: true });
+  });
+
+  /** After the party, for whoever opens the link again. */
+  app.get('/api/p/:code/recap', (c) => c.json(parties.recap(party(c))));
+
   app.post('/api/p/:code/react', async (c) => {
     const of = party(c);
     const who = guest(c, of);
@@ -416,6 +486,27 @@ export const createApp = (deps: Deps): Hono<Env> => {
     const { action } = await body<{ action: CardAction }>(c);
     if (action !== 'show' && action !== 'skip') throw new Refusal('bad-request');
     return c.json({ screens: parties.actCard(of, id(c, 'card'), action) });
+  });
+
+  app.post('/api/dj/:code/say', async (c) => {
+    const of = djParty(c);
+    return c.json({ screens: parties.say(of, await body(c)) });
+  });
+
+  app.post('/api/dj/:code/countdown', async (c) => {
+    parties.setCountdown(djParty(c), await body(c));
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/dj/:code/battle', async (c) => {
+    const of = djParty(c);
+    parties.startBattle(of, (await body<{ songs: number[] }>(c)).songs);
+    return c.json({ ok: true });
+  });
+
+  app.delete('/api/dj/:code/battle', (c) => {
+    parties.battles.stop(djParty(c).id);
+    return c.json({ ok: true });
   });
 
   app.post('/api/dj/:code/undo', async (c) => {
@@ -490,8 +581,7 @@ export const createApp = (deps: Deps): Hono<Env> => {
 
   app.post('/api/admin/parties', async (c) => {
     requireAdmin(c);
-    const { name, code, endsAt } = await body<{ name: string; code: string; endsAt: number }>(c);
-    return c.json({ id: parties.create({ name, code, endsAt }).id });
+    return c.json({ id: parties.create(await body(c)).id });
   });
 
   app.patch('/api/admin/parties/:id', async (c) => {
@@ -543,7 +633,13 @@ export const createApp = (deps: Deps): Hono<Env> => {
       return c.body(file.body);
     }
     const code = c.req.path.match(/^\/([\w-]{3,24})\/?$/)?.[1];
-    return page(c, 'guest', code ? nameOf(parties, code) : undefined);
+    const known = code ? find(parties, code) : undefined;
+    const pass = c.req.query('pass');
+    if (known && pass) {
+      usePass(c, known, pass);
+      return c.redirect(`/${known.code}`, 302);
+    }
+    return page(c, 'guest', known?.name);
   });
 
   return app;
@@ -634,9 +730,9 @@ const hostOf = (origin: string): string | null => {
   }
 };
 
-const nameOf = (parties: Parties, code: string): string | undefined => {
+const find = (parties: Parties, code: string): PartyRow | undefined => {
   try {
-    return parties.byCode(code).name;
+    return parties.byCode(code);
   } catch {
     return undefined;
   }

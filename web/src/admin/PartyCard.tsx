@@ -9,6 +9,7 @@ import { Icon } from '../ui/Icon.tsx';
 import { Address, Sheet } from '../ui/parts.tsx';
 import { Qr } from '../ui/Qr.tsx';
 import { printPoster, savePicture } from './poster.ts';
+import { PartyExtras, type Extras } from './PartyExtras.tsx';
 import { badEnd, fromLocalInput, toLocalInput } from './time.ts';
 
 type Props = {
@@ -48,7 +49,7 @@ export const PartyCard = ({ party, where, lang, t, open, onToggle, onChanged, on
         <b dir="auto">{party.name}</b>
         <span class={`tag ${party.ended ? '' : 'tag-good'}`}>{t(party.ended ? 'over' : 'live')}</span>
         <small>{t(party.ended ? 'endedOn' : 'endsOn', { day: day(party.endsAt, lang), time: clock(party.endsAt) })}</small>
-        <small>{t('counts', { songs: party.songs, guests: party.guests })}</small>
+        <small>{t('counts', { songs: party.songs, votes: party.votes, guests: party.guests })}</small>
         {party.filesMb > 0 && <small>{t('files', { n: party.filesMb })}</small>}
       </button>
 
@@ -145,25 +146,15 @@ const LinkBox = ({ title, text, warning, link, here, tour, t, onCopy, children }
   </section>
 );
 
-type Sponsor = { sponsorName: string; sponsorLine: string; sponsorUrl: string };
-type Settings = { name: string; endsAt: number; cooldownMin: number } & Sponsor;
+type Settings = { name: string; endsAt: number; cooldownMin: number } & Extras;
 
 const PartySettings = ({ party, t, onSave }: { party: AdminParty; t: Say; onSave: (changed: Partial<Settings>) => Promise<boolean> }) => {
   /** Only what the owner touched is kept and sent. The DJ may be changing the rest at the same time. */
   const [changed, setChanged] = useState<Partial<Settings>>({});
-  const sponsor: Sponsor = { sponsorName: party.sponsor?.name ?? '', sponsorLine: party.sponsor?.line ?? '', sponsorUrl: party.sponsor?.url ?? '' };
-  const now: Settings = { name: party.name, endsAt: party.endsAt, cooldownMin: party.cooldownMin, ...sponsor, ...changed };
+  const now: Settings = { name: party.name, endsAt: party.endsAt, cooldownMin: party.cooldownMin, battles: party.battles, recap: party.recap, sponsors: party.sponsors, ...changed };
   const set = (some: Partial<Settings>) => setChanged({ ...changed, ...some });
   // After midnight it is easy to set the hour and forget the date.
   const problem = changed.endsAt === undefined ? null : badEnd(changed.endsAt);
-  // The three belong together: a new name must not appear above an old sponsor's link.
-  const setSponsor = (some: Partial<Sponsor>) => set({ sponsorName: now.sponsorName, sponsorLine: now.sponsorLine, sponsorUrl: now.sponsorUrl, ...some });
-  const text = (label: string, value: string, write: (value: string) => void, max: number, ltr = false) => (
-    <label class="field">
-      <span>{label}</span>
-      <input class="input" maxLength={max} dir={ltr ? 'ltr' : value ? 'auto' : undefined} inputMode={ltr ? 'url' : undefined} value={value} onInput={(e) => write(e.currentTarget.value)} />
-    </label>
-  );
   return (
     <details class="party-settings" data-tour="settings">
       <summary>{t('settings')}</summary>
@@ -173,7 +164,10 @@ const PartySettings = ({ party, t, onSave }: { party: AdminParty; t: Say; onSave
           void onSave(changed).then((done) => done && setChanged({}));
         }}
       >
-        {text(t('partyName'), now.name, (name) => set({ name }), LIMITS.partyName)}
+        <label class="field">
+          <span>{t('partyName')}</span>
+          <input class="input" maxLength={LIMITS.partyName} dir="auto" value={now.name} onInput={(e) => set({ name: e.currentTarget.value })} />
+        </label>
         <label class="field">
           <span>{t('endsAt')}</span>
           <input class="input" type="datetime-local" value={toLocalInput(now.endsAt)} onInput={(e) => set({ endsAt: fromLocalInput(e.currentTarget.value) ?? now.endsAt })} />
@@ -193,13 +187,7 @@ const PartySettings = ({ party, t, onSave }: { party: AdminParty; t: Say; onSave
             ))}
           </select>
         </label>
-        <fieldset>
-          <legend>{t('sponsor')}</legend>
-          <p class="hint">{t('sponsorText')}</p>
-          {text(t('sponsorName'), now.sponsorName, (sponsorName) => setSponsor({ sponsorName }), 40)}
-          {text(t('sponsorLine'), now.sponsorLine, (sponsorLine) => setSponsor({ sponsorLine }), 80)}
-          {text(t('sponsorUrl'), now.sponsorUrl, (sponsorUrl) => setSponsor({ sponsorUrl }), 300, true)}
-        </fieldset>
+        <PartyExtras value={now} onChange={set} t={t} />
         <button class="btn btn-main btn-wide" disabled={problem !== null}>
           {t('save')}
         </button>

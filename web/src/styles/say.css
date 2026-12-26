@@ -1,0 +1,71 @@
+/* The DJ's words, over the whole wall. */
+.say {
+  --p: min(var(--vw), calc(var(--vh) * 1.7778));
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  /* The strips are much wider than the wall. They run out of it to the right in both languages, and the words stay in it. */
+  direction: ltr;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  background: var(--shell);
+  color: var(--on);
+  animation: say-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both, say-out var(--leaves) cubic-bezier(0.6, 0, 0.9, 0.4) var(--stays) forwards;
+}
+.say-strip {
+  display: flex;
+  width: max-content;
+  direction: ltr;
+  padding-block: calc(1.2 * var(--p));
+  font-family: var(--display);
+  font-size: calc(3.4 * var(--p));
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
+  animation: say-run 60s linear infinite;
+}
+.say-strip span { flex: none; }
+.say-strip bdi { padding-inline: calc(2.5 * var(--p)); }
+.say-top { background: var(--s1); }
+.say-foot { background: var(--s2); animation-direction: reverse; }
+/* The darkest stripes need light letters. */
+.say[data-tape='1'] .say-foot,
+.say[data-tape='6'] .say-foot,
+.say[data-tape='2'] .say-top { color: #fff; }
+.say-words {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4 * var(--p));
+  min-width: 0;
+  padding: calc(3 * var(--p));
+}
+.say-words h2 {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: calc(var(--size) * var(--p));
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  animation: say-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25) 0.35s backwards;
+}
+.say-words.short { --size: 19; }
+.say-words.middle { --size: 13; }
+.say-words.long { --size: 8.5; }
+.say-words .qr { flex: none; width: calc(24 * var(--p)); border-radius: calc(2 * var(--p)); animation: say-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25) 0.7s backwards; }
+
+/* An upright screen has height to spare. */
+@media (max-aspect-ratio: 1/1) {
+  .say-words { flex-direction: column; }
+  .say-words .qr { width: calc(48 * var(--p)); }
+}
+
+@keyframes say-in { from { clip-path: inset(50% 0); } to { clip-path: inset(0); } }
+@keyframes say-out { to { transform: translateY(-105%); } }
+@keyframes say-pop { from { transform: scale(0.4); opacity: 0; } }
+@keyframes say-run { to { transform: translateX(-50%); } }

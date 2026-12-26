@@ -87,11 +87,19 @@
 .party-settings { padding-inline: 14px; border-radius: 16px; background: var(--wine-up); }
 .party-settings summary { display: flex; align-items: center; gap: 10px; min-height: 52px; font-family: var(--display); font-size: 21px; cursor: pointer; }
 .party-settings form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 14px; }
-.party-settings fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 14px; border: 1px solid var(--wine-line); border-radius: 16px; min-width: 0; }
-.party-settings legend { padding-inline: 8px; font-weight: 600; }
+.panel fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 14px; border: 1px solid var(--wine-line); border-radius: 16px; min-width: 0; }
+.panel legend { padding-inline: 8px; font-weight: 600; }
 .party-end { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 6px 6px; }
 .ask-yes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ask-yes .btn:first-child { background: var(--wine-line); }
+/* A tick with its reason. The whole row can be pressed. */
+.tick { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 48px; cursor: pointer; }
+.tick input { width: 26px; height: 26px; margin: 2px 0 0; accent-color: var(--turquoise); cursor: pointer; }
+.tick b { display: block; font-weight: 600; }
+.tick small { display: block; font-size: 14px; color: var(--cream-soft); }
+.sponsor-edit { display: grid; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--wine-line); }
+.sponsor-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sponsor-head b { min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 640px) {
   .link-box:has(.qr) { grid-template-columns: 160px minmax(0, 1fr); }
 }

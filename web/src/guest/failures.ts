@@ -11,6 +11,8 @@ export const explain = (error: unknown, t: Say, party: Party | null, skew: numbe
       return t('waitTurn', { n: minutesUntil(error.retryAt ?? 0, Date.now() + skew) });
     case 'card-waiting':
       return t('cardWaiting');
+    case 'battle-over':
+      return t('battleOver');
     case 'closed':
       return t('closed');
     case 'ended':

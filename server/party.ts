@@ -2,8 +2,10 @@ import { readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   CARD_DESIGNS,
+  COUNTDOWN_KINDS,
   LIMITS,
   REACTIONS,
+  SAYINGS,
   TAPE_COLORS,
   type AdminParty,
   type AskResult,
@@ -12,18 +14,23 @@ import {
   type CardAction,
   type CardDesign,
   type CardStatus,
+  type Countdown,
   type DjAction,
   type DjSong,
   type LiveMessage,
   type Me,
   type Party,
+  type Recap,
+  type Saying,
   type ScreenSong,
   type Song,
   type SongKind,
   type SongStatus,
+  type Sponsor,
   type Track,
   type Words,
 } from '../shared/types.ts';
+import { Battles } from './battles.ts';
 import type { Config } from './config.ts';
 import { transaction, type Db } from './db.ts';
 import { Refusal } from './errors.ts';
@@ -32,6 +39,7 @@ import { log } from './log.ts';
 import type { Catalog } from './music/catalog.ts';
 import { randomCode, randomKey, sha256 } from './secrets.ts';
 import { cleanText, safeFileName, saysNothing, songKey } from '../shared/text.ts';
+import type { Phones } from './phones.ts';
 import type { Received } from './uploads.ts';
 
 export type PartyRow = {
@@ -41,11 +49,13 @@ export type PartyRow = {
   dj_key: string;
   open: number;
   cooldown_min: number;
-  sponsor_name: string;
-  sponsor_line: string;
-  sponsor_url: string;
   created_at: number;
   ends_at: number;
+  battles: number;
+  recap: number;
+  countdown_at: number | null;
+  countdown_kind: Countdown['kind'];
+  countdown_text: string;
 };
 
 export type GuestRow = { id: number; party_id: number; name: string; muted: number; last_ask_at: number };
@@ -119,6 +129,9 @@ const STRAY_MS = 3_600_000;
 const USUAL_SECONDS = 10 * 60;
 /** How far past its end a song may still count as playing: room for a longer mix, or a speech in the middle. */
 const FORGOTTEN_MS = 5 * 60_000;
+/** Fireworks and all, a countdown is over by then. A page opened later has missed it. */
+const COUNTDOWN_KEPT_MS = 60_000;
+const RECAP_TOP = 5;
 const ASKERS_SHOWN = 8;
 const HOUR_MS = 3_600_000;
 const WAITING: SongStatus[] = ['new', 'next', 'playing'];
@@ -131,22 +144,29 @@ const CARD = 'SELECT c.*, g.muted FROM cards c JOIN guests g ON g.id = c.guest_i
 
 /** All the rules of a party: who may ask, what merges, what the DJ can do, and who gets told. */
 export class Parties {
+  readonly battles: Battles;
   readonly #db: Db;
   readonly #hub: Hub;
   readonly #catalog: Catalog;
   readonly #config: Config;
+  readonly #phones: Phones;
   readonly #dirty = new Map<number, Set<number>>();
   readonly #flushes = new Map<number, NodeJS.Timeout>();
   readonly #reactions = new Map<number, number[]>();
   readonly #onlineTimers = new Map<number, NodeJS.Timeout>();
   readonly #undo = new Map<number, { song: number; before: Before[] }>();
+  readonly #soon = new Map<number, NodeJS.Timeout>();
+  /** The last thing the phones heard about a song, so moving it around does not buzz them again. */
+  readonly #told = new Map<number, string>();
   #sweptAt = Date.now();
 
-  constructor(db: Db, hub: Hub, catalog: Catalog, config: Config) {
+  constructor(db: Db, hub: Hub, catalog: Catalog, config: Config, phones: Phones) {
     this.#db = db;
     this.#hub = hub;
     this.#catalog = catalog;
     this.#config = config;
+    this.#phones = phones;
+    this.battles = new Battles(db, hub);
   }
 
   // ---------------------------------------------------------------- parties
@@ -178,23 +198,35 @@ export class Parties {
       endsAt: party.ends_at,
       cooldownMin: party.cooldown_min,
       maxUploadMb: this.#config.maxUploadMb,
-      sponsor: party.sponsor_name
-        ? { name: party.sponsor_name, line: party.sponsor_line, url: party.sponsor_url }
-        : null,
+      sponsors: this.#sponsors(party.id),
+      countdown:
+        party.countdown_at !== null && party.countdown_at + COUNTDOWN_KEPT_MS > Date.now()
+          ? { at: party.countdown_at, kind: party.countdown_kind, text: party.countdown_text }
+          : null,
+      battles: party.battles === 1,
+      recap: party.recap === 1,
       online: this.#hub.online(party.id),
     };
   }
 
-  create(input: { name: unknown; code?: unknown; endsAt?: unknown }): PartyRow {
+  #sponsors(partyId: number): Sponsor[] {
+    const rows = this.#db.prepare('SELECT name, line, url FROM sponsors WHERE party_id = ? ORDER BY place').all(partyId) as Sponsor[];
+    return rows.map(({ name, line, url }) => ({ name, line, url }));
+  }
+
+  /** Name, code and end, and then everything that can also be changed later. All of it, or no party at all. */
+  create(input: Record<string, unknown>): PartyRow {
     const name = cleanText(input.name, LIMITS.partyName);
     if (!name) throw new Refusal('bad-request');
     const now = Date.now();
     const code = input.code ? checkCode(input.code) : this.#freeCode();
-    if (this.#db.prepare('SELECT 1 FROM parties WHERE code = ?').get(code)) throw new Refusal('bad-request');
-    const { lastInsertRowid } = this.#db
-      .prepare('INSERT INTO parties (code, name, dj_key, created_at, ends_at) VALUES (?, ?, ?, ?, ?)')
-      .run(code, name, randomKey(), now, checkEnd(input.endsAt) ?? now + 24 * HOUR_MS);
-    return this.byId(Number(lastInsertRowid));
+    if (this.#db.prepare('SELECT 1 FROM parties WHERE code = ?').get(code)) throw new Refusal('code-taken');
+    return transaction(this.#db, () => {
+      const { lastInsertRowid } = this.#db
+        .prepare('INSERT INTO parties (code, name, dj_key, created_at, ends_at) VALUES (?, ?, ?, ?, ?)')
+        .run(code, name, randomKey(), now, checkEnd(input.endsAt) ?? now + 24 * HOUR_MS);
+      return this.#write(this.byId(Number(lastInsertRowid)), input);
+    });
   }
 
   #freeCode(): string {
@@ -205,24 +237,40 @@ export class Parties {
   }
 
   update(id: number, input: Record<string, unknown>): PartyRow {
-    const party = this.byId(id);
-    const url = input.sponsorUrl === undefined ? party.sponsor_url : checkWebLink(input.sponsorUrl);
+    const now = transaction(this.#db, () => this.#write(this.byId(id), input));
+    this.#tellParty(id);
+    return now;
+  }
+
+  /** Changes what the input names and leaves the rest. */
+  #write(party: PartyRow, input: Record<string, unknown>): PartyRow {
+    const tick = (value: unknown, before: number): number => (typeof value === 'boolean' ? Number(value) : before);
+    const countdown = input.countdown === undefined ? null : checkCountdown(input.countdown);
     this.#db
       .prepare(
-        `UPDATE parties SET name = ?, open = ?, cooldown_min = ?, ends_at = ?, sponsor_name = ?, sponsor_line = ?, sponsor_url = ? WHERE id = ?`,
+        `UPDATE parties SET name = ?, open = ?, cooldown_min = ?, ends_at = ?, battles = ?, recap = ?,
+           countdown_at = ?, countdown_kind = ?, countdown_text = ? WHERE id = ?`,
       )
       .run(
         input.name === undefined ? party.name : cleanText(input.name, LIMITS.partyName) || party.name,
-        typeof input.open === 'boolean' ? Number(input.open) : party.open,
+        tick(input.open, party.open),
         typeof input.cooldownMin === 'number' ? clamp(Math.round(input.cooldownMin), 0, 120) : party.cooldown_min,
         checkEnd(input.endsAt) ?? party.ends_at,
-        input.sponsorName === undefined ? party.sponsor_name : cleanText(input.sponsorName, 40),
-        input.sponsorLine === undefined ? party.sponsor_line : cleanText(input.sponsorLine, 80),
-        url,
-        id,
+        tick(input.battles, party.battles),
+        tick(input.recap, party.recap),
+        countdown ? countdown.at : party.countdown_at,
+        countdown ? countdown.kind : party.countdown_kind,
+        countdown ? countdown.text : party.countdown_text,
+        party.id,
       );
-    this.#tellParty(id);
-    return this.byId(id);
+    if (input.sponsors !== undefined) this.#writeSponsors(party.id, checkSponsors(input.sponsors));
+    return this.byId(party.id);
+  }
+
+  #writeSponsors(partyId: number, sponsors: Sponsor[]): void {
+    this.#db.prepare('DELETE FROM sponsors WHERE party_id = ?').run(partyId);
+    const add = this.#db.prepare('INSERT INTO sponsors (party_id, place, name, line, url) VALUES (?, ?, ?, ?, ?)');
+    sponsors.forEach(({ name, line, url }, place) => add.run(partyId, place, name, line, url));
   }
 
   newDjKey(id: number): PartyRow {
@@ -235,6 +283,7 @@ export class Parties {
   async end(id: number): Promise<void> {
     this.#db.prepare('UPDATE parties SET ends_at = ? WHERE id = ? AND ends_at > ?').run(Date.now(), id, Date.now());
     this.#tellParty(id);
+    this.#sayGoodbye(id);
     await this.#dropFiles(id);
   }
 
@@ -250,10 +299,11 @@ export class Parties {
         `SELECT p.*,
            (SELECT count(*) FROM songs WHERE party_id = p.id) AS songs,
            (SELECT count(*) FROM guests WHERE party_id = p.id) AS guests,
+           (SELECT count(*) FROM votes v JOIN songs s ON s.id = v.song_id WHERE s.party_id = p.id) AS votes,
            (SELECT coalesce(sum(bytes), 0) FROM files WHERE party_id = p.id) AS bytes
          FROM parties p ORDER BY p.created_at DESC`,
       )
-      .all() as (PartyRow & { songs: number; guests: number; bytes: number })[];
+      .all() as (PartyRow & { songs: number; guests: number; votes: number; bytes: number })[];
     return rows.map((row) => ({
       ...this.view(row),
       id: row.id,
@@ -261,8 +311,35 @@ export class Parties {
       createdAt: row.created_at,
       songs: row.songs,
       guests: row.guests,
+      votes: row.votes,
       filesMb: Math.round(row.bytes / 1e6),
     }));
+  }
+
+  /** The night as the guests get to see it afterwards. Songs nobody but the DJ knew about stay out of it. */
+  recap(party: PartyRow): Recap {
+    if (!party.recap || party.ends_at > Date.now()) throw new Refusal('not-found');
+    const rows = (this.#db.prepare(`${SONG} WHERE s.party_id = ?`).all(party.id) as SongRow[]).filter(isPublic);
+    const { guests } = this.#db
+      .prepare('SELECT count(DISTINCT v.guest_id) AS guests FROM votes v JOIN songs s ON s.id = v.song_id WHERE s.party_id = ?')
+      .get(party.id) as { guests: number };
+    // The song that was on when the party ended has played too.
+    const played = rows.filter((row) => row.status === 'played' || row.status === 'playing').sort((a, b) => a.changed_at - b.changed_at);
+    const top = [...rows].sort((a, b) => b.votes - a.votes || a.asked_at - b.asked_at).slice(0, RECAP_TOP);
+    return {
+      played: played.map(songView),
+      top: top.map(songView),
+      requests: rows.length,
+      guests,
+      votes: rows.reduce((sum, row) => sum + row.votes, 0),
+    };
+  }
+
+  /** The recap is the last thing a phone hears about, and then its address is forgotten. */
+  #sayGoodbye(partyId: number): void {
+    const party = this.byId(partyId);
+    if (party.recap) this.#phones.tell(this.#phones.ofParty(partyId), { kind: 'recap', code: party.code, party: party.name, song: '', tag: `recap-${partyId}` });
+    this.#phones.forget(partyId);
   }
 
   /** Runs every little while: tells phones when a party's time is up, and clears uploads that outlived theirs. */
@@ -270,7 +347,10 @@ export class Parties {
     const now = Date.now();
     const justEnded = this.#db.prepare('SELECT id FROM parties WHERE ends_at > ? AND ends_at <= ?').all(this.#sweptAt, now) as { id: number }[];
     this.#sweptAt = now;
-    for (const { id } of justEnded) this.#tellParty(id);
+    for (const { id } of justEnded) {
+      this.#tellParty(id);
+      this.#sayGoodbye(id);
+    }
 
     const over = this.#db
       .prepare('SELECT DISTINCT f.party_id AS id FROM files f JOIN parties p ON p.id = f.party_id WHERE p.ends_at <= ?')
@@ -480,7 +560,8 @@ export class Parties {
     const files = this.#files(songId);
     const gone = transaction(this.#db, () => {
       this.#db.prepare('DELETE FROM votes WHERE song_id = ? AND guest_id = ?').run(songId, guest.id);
-      const left = this.#db.prepare('SELECT 1 FROM votes WHERE song_id = ? LIMIT 1').get(songId);
+      // Nor does a song leave in the middle of its battle.
+      const left = this.battles.holds(party.id, songId) || this.#db.prepare('SELECT 1 FROM votes WHERE song_id = ? LIMIT 1').get(songId);
       if (left) this.#db.prepare('UPDATE songs SET guest_id = NULL WHERE id = ?').run(songId);
       else {
         this.#db.prepare('DELETE FROM songs WHERE id = ?').run(songId);
@@ -534,7 +615,21 @@ export class Parties {
     this.#db.prepare('UPDATE cards SET status = ?, changed_at = ? WHERE id = ?').run(action === 'show' ? 'shown' : 'skipped', Date.now(), cardId);
     const now = this.#card(party.id, cardId);
     this.#tellCard(now);
-    if (action === 'show') this.#toScreens(party.id, cardView(now));
+    if (action === 'show') {
+      this.#toScreens(party.id, cardView(now));
+      this.#phones.tell([now.guest_id], { kind: 'card', code: party.code, party: party.name, song: '', tag: `card-${cardId}` });
+    }
+    return screens.length;
+  }
+
+  /** Words from the DJ on the big screen. Says how many screens got them. */
+  say(party: PartyRow, input: { kind?: unknown; text?: unknown }): number {
+    const kind = SAYINGS.find((one) => one === input.kind);
+    const text = kind === 'own' ? cleanText(input.text, LIMITS.sayText) : '';
+    if (!kind || (kind === 'own' && !text)) throw new Refusal('bad-request');
+    const message = frame({ type: 'say', say: { kind, text } satisfies Saying } satisfies LiveMessage<Song>);
+    const screens = this.#hub.screens(party.id);
+    for (const client of screens) client.send(message);
     return screens.length;
   }
 
@@ -665,6 +760,25 @@ export class Parties {
       before: before.map(({ id, status, line_order, needs_file, changed_at }) => ({ id, status, line_order, needs_file, changed_at })),
     });
     for (const { id } of before) this.#touch(party.id, id);
+    this.#tellSoon(party, song.id);
+  }
+
+  /** Buzzes everyone who wants the song, unless the DJ takes the press back or has already gone a step further. */
+  #tellSoon(party: PartyRow, songId: number): void {
+    clearTimeout(this.#soon.get(songId));
+    const kindNow = (song: SongRow | undefined) =>
+      !song ? null : song.status === 'playing' ? 'playing' : song.needs_file && song.status !== 'played' && song.status !== 'skipped' ? 'needs-file' : song.status === 'next' ? 'next' : null;
+    const timer = setTimeout(() => {
+      this.#soon.delete(songId);
+      const song = this.#db.prepare(`${SONG} WHERE s.id = ?`).get(songId) as SongRow | undefined;
+      const kind = kindNow(song);
+      if (!song || !kind || this.#told.get(songId) === kind) return;
+      this.#told.set(songId, kind);
+      const wanting = this.#voters(songId).filter((vote) => !vote.muted).map((vote) => vote.guest_id);
+      this.#phones.tell(wanting, { kind, code: party.code, party: party.name, song: song.title, tag: `song-${songId}` });
+    }, this.#config.pushDelayMs);
+    timer.unref();
+    this.#soon.set(songId, timer);
   }
 
   /** From here on the whole room reads the words, so they stay as the DJ sees them now. */
@@ -701,6 +815,23 @@ export class Parties {
   djSettings(party: PartyRow, input: { open?: unknown; cooldownMin?: unknown; longer?: unknown }): void {
     const endsAt = input.longer === true ? Math.max(Date.now(), party.ends_at) + HOUR_MS : undefined;
     this.update(party.id, { open: input.open, cooldownMin: input.cooldownMin, endsAt });
+  }
+
+  /** Counts down to a time, or from this many seconds by the server's clock. With neither, there is no countdown. */
+  setCountdown(party: PartyRow, input: { at?: unknown; seconds?: unknown; kind?: unknown; text?: unknown }): void {
+    const { seconds, kind, text } = input;
+    if (seconds !== undefined && !(typeof seconds === 'number' && seconds >= 5 && seconds <= 3600)) throw new Refusal('bad-request');
+    const at = typeof seconds === 'number' ? Date.now() + seconds * 1000 : input.at;
+    this.update(party.id, { countdown: at === undefined ? null : { at, kind, text } });
+  }
+
+  /** Two waiting songs against each other. Picking them is the DJ's approval, so everyone may read their names. */
+  startBattle(party: PartyRow, songs: unknown): void {
+    if (party.ends_at <= Date.now()) throw new Refusal('ended');
+    if (!party.battles) throw new Refusal('forbidden');
+    const [a, b] = Array.isArray(songs) ? songs.map((song) => this.#song(party.id, Number(song))) : [];
+    if (!a || !b || a.id === b.id || !WAITING.includes(a.status) || !WAITING.includes(b.status)) throw new Refusal('bad-request');
+    this.battles.start(party.id, a.id, b.id);
   }
 
   mute(party: PartyRow, guestId: number, on: boolean): void {
@@ -770,7 +901,8 @@ export class Parties {
 
   /** Stops the clocks. Phones that are still connected come back to a fresh list. */
   close(): void {
-    for (const timer of [...this.#flushes.values(), ...this.#onlineTimers.values()]) clearTimeout(timer);
+    for (const timer of [...this.#flushes.values(), ...this.#onlineTimers.values(), ...this.#soon.values()]) clearTimeout(timer);
+    this.battles.close();
   }
 
   /** The full list a page gets when it connects. */
@@ -782,7 +914,7 @@ export class Parties {
       if (client.role === 'screen') return onScreen(row) ? [this.#screenView(row)] : [];
       return mine?.mine[row.id] || isPublic(row) ? [songView(row)] : [];
     });
-    client.send(frame({ type: 'hello', party: this.view(party), songs, cards: this.#cardsFor(party, client), me: mine, now: Date.now() } satisfies LiveMessage<Song>));
+    client.send(frame({ type: 'hello', party: this.view(party), songs, cards: this.#cardsFor(party, client), battle: this.battles.current(party.id, client.guestId), me: mine, now: Date.now() } satisfies LiveMessage<Song>));
     this.#countOnline(party.id);
   }
 
@@ -959,11 +1091,14 @@ const once = <T>(make: () => T): (() => T) => {
 
 const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n));
 
+/** Addresses of this site itself. */
 const RESERVED = new Set(['admin', 'dj', 'screen', 'api', 'assets', 'healthz']);
 
+/** Kept as it was typed, for the poster. Big and small letters lead to the same party. */
 const checkCode = (value: unknown): string => {
-  const code = typeof value === 'string' ? value.trim().toLowerCase() : '';
-  if (!/^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/.test(code) || RESERVED.has(code)) throw new Refusal('bad-request');
+  const code = typeof value === 'string' ? value.trim() : '';
+  const fits = code.length >= LIMITS.codeMin && code.length <= LIMITS.codeMax && /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i.test(code);
+  if (!fits || RESERVED.has(code.toLowerCase())) throw new Refusal('bad-code');
   return code;
 };
 
@@ -975,12 +1110,33 @@ const checkEnd = (value: unknown): number | null => {
   return Math.round(value);
 };
 
+/** Null takes the countdown away. */
+const checkCountdown = (value: unknown): { at: number | null; kind: Countdown['kind']; text: string } => {
+  if (value === null) return { at: null, kind: 'party', text: '' };
+  const { at, kind, text } = (typeof value === 'object' ? value : {}) as Partial<Record<keyof Countdown, unknown>>;
+  const moment = checkEnd(at);
+  if (moment === null) throw new Refusal('bad-request');
+  return { at: moment, kind: COUNTDOWN_KINDS.find((one) => one === kind) ?? 'party', text: cleanText(text, LIMITS.sayText) };
+};
+
+/** One without a name is an empty line of the form, and is left out. */
+const checkSponsors = (value: unknown): Sponsor[] => {
+  if (!Array.isArray(value) || value.length > LIMITS.sponsors) throw new Refusal('bad-request');
+  return value
+    .map((one: Partial<Record<keyof Sponsor, unknown>> | null) => ({
+      name: cleanText(one?.name, LIMITS.sponsorName),
+      line: cleanText(one?.line, LIMITS.sponsorLine),
+      url: checkWebLink(one?.url),
+    }))
+    .filter(({ name }) => name);
+};
+
 const checkWebLink = (value: unknown): string => {
   const text = typeof value === 'string' ? value.trim() : '';
   if (!text) return '';
   try {
     const url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
-    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href.slice(0, 300);
+    if ((url.protocol === 'https:' || url.protocol === 'http:') && url.href.length <= LIMITS.sponsorUrl) return url.href;
   } catch {
     // Falls through to the refusal below.
   }

@@ -10,6 +10,7 @@ import { log } from './log.ts';
 import { Catalog } from './music/catalog.ts';
 import { Pages } from './pages.ts';
 import { Parties } from './party.ts';
+import { Phones } from './phones.ts';
 import { Signer } from './secrets.ts';
 
 const SWEEP_MS = 30_000;
@@ -46,12 +47,14 @@ export const start = async (config: Config, adminPassword: string, hostname = '0
   const [file, old] = ['7atelna.db', 'sam3na.db'].map((name) => join(config.dataDir, name)) as [string, string];
   const db = openDb(!existsSync(file) && existsSync(old) ? old : file);
   const hub = new Hub();
+  const phones = new Phones(db, config);
   const catalog = new Catalog(config);
-  const parties = new Parties(db, hub, catalog, config);
+  const parties = new Parties(db, hub, catalog, config, phones);
   const app = createApp({
     config,
     adminPassword,
     parties,
+    phones,
     hub,
     catalog,
     signer: new Signer(config.dataDir),

@@ -42,6 +42,17 @@ export const guestTours: TourDefinition[] = [
         },
       },
       {
+        target: '[data-tour="app"]',
+        // Not every browser can do either of them.
+        optional: true,
+        wait: 300,
+        title: { ar: 'منخبرك لما تجي غنيتك', en: 'We tell you when your song comes' },
+        text: {
+          ar: 'اكبس «نبّهني» وبيوصلك إشعار حتى لو سكّرت الصفحة. وفيك تنزّلها عالموبايل متل أي تطبيق.',
+          en: 'Press “Tell me” and you get a notification even with the page closed. You can also put it on your phone like an app.',
+        },
+      },
+      {
         title: { ar: 'خلي الصفحة مفتوحة', en: 'Keep this page open' },
         text: {
           ar: 'لما الدي جي يشغّل غنيتك، موبايلك بيضوي وفيك تشاركها ستوري.',

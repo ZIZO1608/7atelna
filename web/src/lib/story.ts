@@ -56,7 +56,7 @@ const cut = (c: CanvasRenderingContext2D, words: string, width: number): string 
 };
 
 /** Writes one line, as large as its space allows but no larger than `size`. */
-const writeLine = (c: CanvasRenderingContext2D, words: string, x: number, y: number, font: Font, size: number, width: number): void => {
+export const writeLine = (c: CanvasRenderingContext2D, words: string, x: number, y: number, font: Font, size: number, width: number): void => {
   fit(c, words, font, size, width);
   c.fillText(cut(c, words, width), x, y);
 };

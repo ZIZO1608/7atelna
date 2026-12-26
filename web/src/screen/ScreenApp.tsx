@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { REACTIONS, TAPE_COLORS, type Card, type ScreenSong } from '../../../shared/types.ts';
+import { COUNTDOWN_FROM, REACTIONS, TAPE_COLORS, type Card, type Countdown, type Saying, type ScreenSong, type Sponsor } from '../../../shared/types.ts';
 import type { ScreenApi } from '../lib/api.ts';
+import { useBattle } from '../lib/battle.ts';
+import { useSecondsLeft } from '../lib/countdown.ts';
+import { runDown } from '../lib/format.ts';
 import { useStayAwake } from '../lib/hooks.ts';
 import { sayBy, type Lang, type Say } from '../lib/lang.ts';
 import { remember } from '../lib/store.ts';
 import { byLine, byVotes, pick, useLive } from '../lib/live.ts';
 import { CardShow } from '../ui/CardShow.tsx';
+import { CHEER_SECONDS, CountdownShow, FINALE } from '../ui/CountdownShow.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Address, Brand, Cover } from '../ui/parts.tsx';
 import { Qr } from '../ui/Qr.tsx';
-import { soundAwake, soundWanted, wakeSound } from '../ui/sound.ts';
+import { SayShow } from '../ui/SayShow.tsx';
+import { playBeat, playCheer, playSay, soundAwake, soundWanted, wakeSound } from '../ui/sound.ts';
 import { Tape, TapeWords } from '../ui/Tape.tsx';
+import { BattleWall, WINNER_SECONDS } from './BattleWall.tsx';
 import '../styles/screen.css';
 
 type Props = { api: ScreenApi; guestLink: string; language: { lang: Lang; t: Say; flip: () => void } };
@@ -18,18 +24,24 @@ type Props = { api: ScreenApi; guestLink: string; language: { lang: Lang; t: Say
 const NEXT_SHOWN = 3;
 const ROWS_SHOWN = 7;
 const IDLE_COLOR_MS = 25_000;
+const SPONSOR_MS = 9000;
+const HOUR = 3600;
 
 /** For the TV or projector: what is on, what is coming, and the QR that lets people join. */
 export const ScreenApp = ({ api, guestLink, language }: Props) => {
   const { t, flip } = language;
   const { flying, launch, land } = useFlying();
-  const { card, take, finish } = useCards();
-  const { live } = useLive(api.connect, launch, take);
-  const { party, songs } = live;
+  const { act, takeCard, takeSay, finish } = useActs();
+  const { live } = useLive(api.connect, { react: launch, card: takeCard, say: takeSay });
+  const { party, songs, skew } = live;
   const sound = useSound();
   const resting = useIdleColor();
   useStayAwake();
   const quiet = useQuietPointer();
+  const countdown = party?.countdown ?? null;
+  const left = useSecondsLeft(countdown?.at ?? null, skew, COUNTDOWN_FROM, -CHEER_SECONDS);
+  const battle = useBattle(live.battle, skew, WINNER_SECONDS);
+  useBeats(left);
 
   const playing = pick(songs, 'playing', byLine)[0];
   const next = useMemo(() => pick(songs, 'next', byLine).slice(0, NEXT_SHOWN), [songs]);
@@ -41,27 +53,32 @@ export const ScreenApp = ({ api, guestLink, language }: Props) => {
     <main class={`wall ${quiet ? 'quiet' : ''}`} data-tape={playing?.color ?? resting}>
       <header class="wall-head">
         <h1 dir="auto">{party.name}</h1>
+        {countdown && <Clock countdown={countdown} skew={skew} />}
         <Brand t={t} playing={Boolean(playing)} />
       </header>
 
-      <section class="wall-now" aria-label={t('nowPlaying')}>
-        <div class="wall-deck">
-          {playing ? (
-            <NowPlaying song={playing} t={t} />
-          ) : (
-            <Tape color={resting}>
-              <TapeWords title={t(party.ended ? 'ended' : 'ask')} artist={t('tagline')} />
-            </Tape>
-          )}
-        </div>
-      </section>
+      {battle ? (
+        <BattleWall key={battle.battle.id} now={battle} t={t} />
+      ) : (
+        <section class="wall-now" aria-label={t('nowPlaying')}>
+          <div class="wall-deck">
+            {playing ? (
+              <NowPlaying song={playing} t={t} />
+            ) : (
+              <Tape color={resting}>
+                <TapeWords title={t(party.ended ? 'ended' : 'ask')} artist={t('tagline')} />
+              </Tape>
+            )}
+          </div>
+        </section>
+      )}
 
       <aside class="wall-side">
         {!party.ended && (
           <div class="wall-qr">
             <Qr text={guestLink} label={t('scan')} />
             <div>
-              <b>{t('scan')}</b>
+              <b>{t(battle?.phase === 'voting' ? 'battleScan' : 'scan')}</b>
               <span>{t('orOpen')}</span>
               <bdi dir="ltr">
                 <Address link={guestLink} />
@@ -71,14 +88,13 @@ export const ScreenApp = ({ api, guestLink, language }: Props) => {
         )}
         {!party.ended && <Rows title={t('upNext')} songs={next} t={t} />}
         {!party.ended && <Rows title={t('wanted')} songs={wanted} t={t} fill />}
-        {party.sponsor && (
-          <p class="wall-sponsor" dir="auto">
-            <b>{party.sponsor.name}</b> {party.sponsor.line}
-          </p>
-        )}
+        {party.sponsors.length > 0 && <Sponsors sponsors={party.sponsors} />}
       </aside>
 
-      {card && <CardShow key={card.turn} card={card.words} onDone={finish} />}
+      {/* Nobody's card is lost to the countdown: the line waits until the fireworks are over. */}
+      {left === null && act?.card && <CardShow key={act.turn} card={act.card} onDone={finish} />}
+      {left === null && act?.say && <SayShow key={act.turn} say={act.say} guestLink={guestLink} t={t} onDone={finish} />}
+      {countdown && left !== null && <CountdownShow left={left} from={COUNTDOWN_FROM} countdown={countdown} party={party.name} t={t} />}
 
       <div class="wall-fly" aria-hidden="true">
         {flying.map((one) => (
@@ -103,6 +119,43 @@ export const ScreenApp = ({ api, guestLink, language }: Props) => {
       </div>
     </main>
   );
+};
+
+/** On the wall for the last hour, so the room knows it is coming. */
+const Clock = ({ countdown, skew }: { countdown: Countdown; skew: number }) => {
+  const left = useSecondsLeft(countdown.at, skew, HOUR, 1);
+  return left === null ? null : (
+    <span class="wall-clock" dir="ltr" role="timer">
+      {runDown(left)}
+    </span>
+  );
+};
+
+/** One at a time, each for as long as the others. */
+const Sponsors = ({ sponsors }: { sponsors: Sponsor[] }) => {
+  const [turn, setTurn] = useState(0);
+  const count = sponsors.length;
+  useEffect(() => {
+    if (count < 2) return;
+    const timer = setInterval(() => setTurn((now) => now + 1), SPONSOR_MS);
+    return () => clearInterval(timer);
+  }, [count]);
+  const at = turn % count;
+  const sponsor = sponsors[at];
+  return sponsor ? (
+    <div class="wall-sponsor">
+      <p key={at} dir="auto">
+        <b>{sponsor.name}</b> {sponsor.line}
+      </p>
+      {count > 1 && (
+        <span aria-hidden="true">
+          {sponsors.map((_, i) => (
+            <i key={i} class={i === at ? 'on' : ''} />
+          ))}
+        </span>
+      )}
+    </div>
+  ) : null;
 };
 
 const NowPlaying = ({ song, t }: { song: ScreenSong; t: Say }) => (
@@ -192,18 +245,38 @@ const useSound = () => {
   return { on, flip };
 };
 
-/** Cards the DJ said yes to, opened one after another. An empty card clears the wall. */
-const useCards = () => {
-  const [line, setLine] = useState<{ turn: number; words: Card }[]>([]);
+type Act = { turn: number; card?: Card; say?: Saying };
+
+/** What the DJ sent to the wall, one after another. An empty card clears it. */
+const useActs = () => {
+  const [line, setLine] = useState<Act[]>([]);
   const turn = useRef(0);
-  const take = useCallback((words: Card | null) => {
-    if (!words) return setLine([]);
-    const next = { turn: ++turn.current, words };
+  const takeCard = useCallback((card: Card | null) => {
+    if (!card) return setLine([]);
+    const next = { turn: ++turn.current, card };
     // Pressed twice, it still plays once.
-    setLine((now) => (now.some((one) => one.words.id === words.id) ? now : [...now, next]));
+    setLine((now) => (now.some((one) => one.card?.id === card.id) ? now : [...now, next]));
+  }, []);
+  /** The DJ's own words do not queue behind a row of cards. They only let the one that is open finish. */
+  const takeSay = useCallback((say: Saying) => {
+    const next = { turn: ++turn.current, say };
+    setLine((now) => (now.some((one) => one.say?.kind === say.kind && one.say.text === say.text) ? now : [...now.slice(0, 1), next, ...now.slice(1)]));
   }, []);
   const finish = useCallback(() => setLine((now) => now.slice(1)), []);
-  return { card: line[0], take, finish };
+  const act = line[0];
+  const saying = act?.say;
+  useEffect(() => void (saying && playSay()), [saying]);
+  return { act, takeCard, takeSay, finish };
+};
+
+/** A knock for each of the last seconds, and a cheer at zero. A page opened during the fireworks stays quiet. */
+const useBeats = (left: number | null): void => {
+  const before = useRef<number | null>(null);
+  useEffect(() => {
+    if (left === 0 && before.current !== null) playCheer();
+    else if (left !== null && left > 0 && (left <= FINALE || left % 10 === 0)) playBeat(left);
+    before.current = left;
+  }, [left]);
 };
 
 type Flying = { id: number; emoji: number; x: number; drift: number; size: number; seconds: number };

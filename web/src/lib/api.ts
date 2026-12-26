@@ -1,4 +1,4 @@
-import type { AskBody, AskResult, Card, CardAction, CardWords, DjAction, DjSong, ErrorCode, LiveMessage, Me, Party, Preview, ScreenSong, Song, Track } from '../../../shared/types.ts';
+import type { AskBody, AskResult, Battle, Card, CardAction, CardWords, DjAction, DjSong, ErrorCode, LiveMessage, Me, Party, Preview, Recap, Saying, ScreenSong, Song, Track } from '../../../shared/types.ts';
 
 /** A refusal from the server, or "offline" when it could not be reached. */
 export class Failure extends Error {
@@ -41,7 +41,16 @@ export type GuestApi = {
   react: (counts: number[]) => Promise<unknown>;
   sendCard: (card: CardWords) => Promise<{ card: Card }>;
   takeBackCard: (card: number) => Promise<unknown>;
+  battle: (battle: Battle['id'], side: 0 | 1) => Promise<unknown>;
+  recap: () => Promise<Recap>;
+  /** Where this phone's own page and push address live. */
+  pushKey: () => Promise<{ key: string }>;
+  rememberPhone: (phone: PushSubscriptionJSON & { lang: string }) => Promise<unknown>;
+  forgetPhone: () => Promise<unknown>;
+  manifest: string;
 };
+
+export type CountdownBody = { seconds: number; kind?: string; text?: string } | { at: number; kind: string; text: string } | Record<string, never>;
 
 export type DjApi = {
   connect: Connect<DjSong>;
@@ -50,6 +59,11 @@ export type DjApi = {
   undo: (song: number) => Promise<unknown>;
   card: (card: number, action: CardAction) => Promise<{ screens: number }>;
   clearScreen: () => Promise<unknown>;
+  say: (say: Saying) => Promise<{ screens: number }>;
+  /** An empty one takes the countdown away. */
+  countdown: (to: CountdownBody) => Promise<unknown>;
+  startBattle: (songs: [number, number]) => Promise<unknown>;
+  stopBattle: () => Promise<unknown>;
   settings: (change: { open?: boolean; cooldownMin?: number; longer?: true }) => Promise<unknown>;
   mute: (guest: number, on: boolean) => Promise<unknown>;
   preview: (song: number) => Promise<Preview>;
@@ -235,6 +249,12 @@ export const guestApi = (code: string): GuestApi => {
     react: (counts) => call('POST', `${at}/react`, { counts }),
     sendCard: (card) => call('POST', `${at}/cards`, card),
     takeBackCard: (card) => call('DELETE', `${at}/cards/${card}`),
+    battle: (battle, side) => call('POST', `${at}/battle/${battle}`, { side }),
+    recap: () => call('GET', `${at}/recap`),
+    pushKey: () => call('GET', '/api/push-key'),
+    rememberPhone: (phone) => call('POST', `${at}/phone`, phone),
+    forgetPhone: () => call('DELETE', `${at}/phone`),
+    manifest: `${at}/app.webmanifest`,
   };
 };
 
@@ -247,6 +267,10 @@ export const djApi = (code: string): DjApi => {
     undo: (song) => call('POST', `${at}/undo`, { song }),
     card: (card, action) => call('POST', `${at}/cards/${card}`, { action }),
     clearScreen: () => call('POST', `${at}/cards/clear`, {}),
+    say: (say) => call('POST', `${at}/say`, say),
+    countdown: (to) => call('POST', `${at}/countdown`, to),
+    startBattle: (songs) => call('POST', `${at}/battle`, { songs }),
+    stopBattle: () => call('DELETE', `${at}/battle`),
     settings: (change) => call('POST', `${at}/settings`, change),
     mute: (guest, on) => call('POST', `${at}/guests/${guest}/mute`, { on }),
     preview: (song) => call('GET', `${at}/songs/${song}/preview`),

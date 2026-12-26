@@ -11,6 +11,14 @@ export const LIMITS = {
   /** How far ahead a party can end. */
   partyDays: 366,
   cardText: 90,
+  /** What the DJ writes on the big screen has to be read from the back of the room. */
+  sayText: 60,
+  codeMin: 3,
+  codeMax: 24,
+  sponsors: 8,
+  sponsorName: 40,
+  sponsorLine: 80,
+  sponsorUrl: 300,
 } as const;
 
 export type SongStatus = 'new' | 'next' | 'playing' | 'played' | 'skipped';
@@ -102,6 +110,38 @@ export type CardAction = 'show' | 'skip';
 
 export type Sponsor = { name: string; line: string; url: string };
 
+/** What the DJ can put on the big screen with one press. `own` carries words the DJ typed. */
+export const SAYINGS = ['last-requests', 'cake', 'dance', 'photo', 'thanks', 'own'] as const;
+export type Saying = { kind: (typeof SAYINGS)[number]; text: string };
+
+/** The moment everybody counts down to. Without words of its own it ends in the usual ones for its kind. */
+export const COUNTDOWN_KINDS = ['newyear', 'party'] as const;
+export type Countdown = { at: number; kind: (typeof COUNTDOWN_KINDS)[number]; text: string };
+/** The big screen counts this many seconds, and the phones join in for the last ten. */
+export const COUNTDOWN_FROM = 60;
+
+export const BATTLE_SECONDS = 60;
+export type BattleSide = { song: number; title: string; artist: string; cover: string | null; color: number; votes: number };
+/** Two songs, one minute, and every phone has one vote. Who won is a question of the clock and the numbers. */
+export type Battle = {
+  id: number;
+  sides: [BattleSide, BattleSide];
+  endsAt: number;
+  /** Which side this phone is on. Missing when the news goes to everyone at once. */
+  mine?: 0 | 1 | null;
+};
+
+/** What is left of a party the day after. */
+export type Recap = {
+  /** What played, in the order it played. */
+  played: Song[];
+  /** Most wanted first, played or not. */
+  top: Song[];
+  requests: number;
+  guests: number;
+  votes: number;
+};
+
 export type Party = {
   code: string;
   name: string;
@@ -110,7 +150,11 @@ export type Party = {
   endsAt: number;
   cooldownMin: number;
   maxUploadMb: number;
-  sponsor: Sponsor | null;
+  sponsors: Sponsor[];
+  countdown: Countdown | null;
+  /** Chosen when the party was made. */
+  battles: boolean;
+  recap: boolean;
   online: number;
 };
 
@@ -123,12 +167,16 @@ export type Me = {
 };
 
 export type LiveMessage<S extends Song> =
-  | { type: 'hello'; party: Party; songs: S[]; cards: Card[]; me: Me | null; now: number }
+  | { type: 'hello'; party: Party; songs: S[]; cards: Card[]; battle: Battle | null; me: Me | null; now: number }
   | { type: 'songs'; up: S[]; gone: number[] }
   | { type: 'party'; party: Party }
   | { type: 'cards'; up: Card[]; gone: number[] }
   /** For the big screen: open this card now. Null clears the screen. */
   | { type: 'card'; card: Card | null }
+  /** For the big screen: show these words now. */
+  | { type: 'say'; say: Saying }
+  /** A battle began, a vote came in, or the DJ took it away. */
+  | { type: 'battle'; battle: Battle | null }
   | { type: 'react'; counts: number[] };
 
 export type AskBody = {
@@ -155,6 +203,18 @@ export type Preview =
   | { kind: 'youtube'; id: string }
   | { kind: 'link'; url: string };
 
+/** What a phone is told while its page is closed. The words are chosen on the phone, in its own language. */
+export type Push = {
+  kind: 'next' | 'playing' | 'needs-file' | 'card' | 'recap';
+  code: string;
+  party: string;
+  /** The song's title, where there is one. */
+  song: string;
+  /** A newer message about the same thing takes the place of the older one. */
+  tag: string;
+  lang: 'ar' | 'en';
+};
+
 export type ErrorCode =
   | 'bad-request'
   | 'not-found'
@@ -165,6 +225,9 @@ export type ErrorCode =
   | 'muted'
   | 'cooldown'
   | 'card-waiting'
+  | 'battle-over'
+  | 'code-taken'
+  | 'bad-code'
   | 'too-fast'
   | 'too-big'
   | 'not-audio'
@@ -181,6 +244,7 @@ export type AdminParty = Party & {
   createdAt: number;
   songs: number;
   guests: number;
+  votes: number;
   filesMb: number;
 };
 

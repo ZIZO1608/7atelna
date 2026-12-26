@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef } from 'preact/hooks';
-import type { Card, LiveMessage, Me, Party, Song } from '../../../shared/types.ts';
+import type { Battle, Card, LiveMessage, Me, Party, Saying, Song } from '../../../shared/types.ts';
 import type { Connect } from './api.ts';
 
 export type Live<S extends Song> = {
@@ -7,6 +7,7 @@ export type Live<S extends Song> = {
   songs: ReadonlyMap<number, S>;
   /** For the DJ every card, for a guest their own. */
   cards: ReadonlyMap<number, Card>;
+  battle: Battle | null;
   me: Me | null;
   up: boolean;
   /** Server clock minus this device's clock. Phones are often minutes off. */
@@ -17,7 +18,9 @@ type Change<S extends Song> =
   | { type: 'message'; message: LiveMessage<S> }
   | { type: 'up'; up: boolean }
   | { type: 'me'; edit: (me: Me) => Me }
-  | { type: 'song'; song: S };
+  | { type: 'song'; song: S }
+  /** This phone's own vote in the battle, shown before the server has counted it. */
+  | { type: 'side'; side: 0 | 1 | null };
 
 const reduce = <S extends Song>(state: Live<S>, change: Change<S>): Live<S> => {
   switch (change.type) {
@@ -27,6 +30,8 @@ const reduce = <S extends Song>(state: Live<S>, change: Change<S>): Live<S> => {
       return state.me ? { ...state, me: change.edit(state.me) } : state;
     case 'song':
       return { ...state, songs: new Map(state.songs).set(change.song.id, change.song) };
+    case 'side':
+      return state.battle ? { ...state, battle: { ...state.battle, mine: change.side } } : state;
     case 'message':
       return receive(state, change.message);
   }
@@ -40,6 +45,7 @@ const receive = <S extends Song>(state: Live<S>, message: LiveMessage<S>): Live<
         songs: new Map(message.songs.map((song) => [song.id, song])),
         // A server from before cards does not send any.
         cards: new Map((message.cards ?? []).map((card) => [card.id, card])),
+        battle: message.battle ?? null,
         me: message.me,
         up: true,
         skew: message.now - Date.now(),
@@ -62,26 +68,34 @@ const receive = <S extends Song>(state: Live<S>, message: LiveMessage<S>): Live<
       for (const id of message.gone) cards.delete(id);
       return { ...state, cards };
     }
+    case 'battle': {
+      const { battle } = message;
+      // The news is the same for everyone. Which side this phone is on, only this phone knows.
+      return { ...state, battle: battle && { ...battle, mine: battle.id === state.battle?.id ? state.battle.mine ?? null : null } };
+    }
     case 'card':
+    case 'say':
     case 'react':
       return state;
   }
 };
 
+/** What happens once and is gone, and so is not part of the party's state. */
+export type Moments = { react?: (counts: number[]) => void; card?: (card: Card | null) => void; say?: (say: Saying) => void };
+
 /** The party as this page knows it, kept current by the live line. */
-export const useLive = <S extends Song>(connect: Connect<S>, onReact?: (counts: number[]) => void, onCard?: (card: Card | null) => void) => {
-  const [live, change] = useReducer<Live<S>, Change<S>>(reduce, { party: null, songs: new Map(), cards: new Map(), me: null, up: true, skew: 0 });
-  const react = useRef(onReact);
-  react.current = onReact;
-  const open = useRef(onCard);
-  open.current = onCard;
+export const useLive = <S extends Song>(connect: Connect<S>, moments: Moments = {}) => {
+  const [live, change] = useReducer<Live<S>, Change<S>>(reduce, { party: null, songs: new Map(), cards: new Map(), battle: null, me: null, up: true, skew: 0 });
+  const on = useRef(moments);
+  on.current = moments;
 
   useEffect(
     () =>
       connect({
         message: (message) => {
-          if (message.type === 'react') react.current?.(message.counts);
-          else if (message.type === 'card') open.current?.(message.card);
+          if (message.type === 'react') on.current.react?.(message.counts);
+          else if (message.type === 'card') on.current.card?.(message.card);
+          else if (message.type === 'say') on.current.say?.(message.say);
           else change({ type: 'message', message });
         },
         up: (up) => change({ type: 'up', up }),

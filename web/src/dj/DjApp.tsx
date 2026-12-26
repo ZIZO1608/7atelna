@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { REACTIONS, type Card, type CardAction, type DjAction, type DjSong } from '../../../shared/types.ts';
+import { REACTIONS, type Card, type CardAction, type Countdown, type DjAction, type DjSong, type Saying } from '../../../shared/types.ts';
 import { Failure, type DjApi } from '../lib/api.ts';
-import { clock } from '../lib/format.ts';
+import { useSecondsLeft } from '../lib/countdown.ts';
+import { clock, runDown } from '../lib/format.ts';
 import { copyText, useNote, useStayAwake, useTick } from '../lib/hooks.ts';
 import type { Lang, Say } from '../lib/lang.ts';
 import { byLastChange, byLine, byNewest, byVotes, pick, useLive } from '../lib/live.ts';
@@ -9,7 +10,6 @@ import { recall, remember } from '../lib/store.ts';
 import { useTour } from '../tour/useTour.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Brand, NoteBar, Sheet } from '../ui/parts.tsx';
-import { CardsSheet } from './CardsSheet.tsx';
 import { Deck } from './Deck.tsx';
 import { EXAMPLE_ID, exampleSong, practise } from './example.ts';
 import { useFolder } from './folder.ts';
@@ -17,6 +17,7 @@ import { History } from './History.tsx';
 import { MoreSheet } from './MoreSheet.tsx';
 import { usePreview } from './preview.ts';
 import { Row, type RowActions } from './Row.tsx';
+import { ScreenSheet } from './ScreenSheet.tsx';
 import { SettingsSheet } from './SettingsSheet.tsx';
 import { djTours } from './tours.ts';
 import { useKeys } from './useKeys.ts';
@@ -27,12 +28,14 @@ type Props = { api: DjApi; guestLink: string; language: { lang: Lang; t: Say; fl
 
 /** How long before the end the DJ hears about it: enough to save the files, or to go on for longer. */
 const SOON_MS = 15 * 60_000;
+/** From here on the countdown has a line of its own on the DJ's page. */
+const COUNT_SOON = 10 * 60;
 const HOUR_MS = 3_600_000;
 
 export const DjApp = ({ api, guestLink, language, tour = true }: Props) => {
   const { lang, t, flip } = language;
   const [hype, setHype] = useState<number[]>(REACTIONS.map(() => 0));
-  const { live } = useLive(api.connect, (counts) => setHype((now) => now.map((n, i) => n + (counts[i] ?? 0))));
+  const { live } = useLive(api.connect, { react: (counts) => setHype((now) => now.map((n, i) => n + (counts[i] ?? 0))) });
   const { party, songs, cards, up, skew } = live;
   const { note, show, hide } = useNote();
   useTick(20_000);
@@ -40,7 +43,7 @@ export const DjApp = ({ api, guestLink, language, tour = true }: Props) => {
   const [example, setExample] = useState(() => exampleSong(t));
   const [more, setMore] = useState<number | null>(null);
   const [settings, setSettings] = useState(false);
-  const [cardsOpen, setCardsOpen] = useState(false);
+  const [screenOpen, setScreenOpen] = useState(false);
   const [warn, setWarn] = useState<DjSong | null>(null);
   useStayAwake();
 
@@ -99,13 +102,13 @@ export const DjApp = ({ api, guestLink, language, tour = true }: Props) => {
     [api, show, t, undo],
   );
 
+  const tellScreens = ({ screens }: { screens: number }) => show(t(screens ? 'cardShowing' : 'cardNoScreen'), screens ? 'good' : 'bad');
   const actCard = (card: Card, action: CardAction) => {
     // The undo key is for the last press, and a card has its own way back.
     pressed.current = null;
-    void api.card(card.id, action).then(({ screens }) => {
-      if (action === 'show') show(t(screens ? 'cardShowing' : 'cardNoScreen'), screens ? 'good' : 'bad');
-    }, failed);
+    void api.card(card.id, action).then((answer) => action === 'show' && tellScreens(answer), failed);
   };
+  const sayOnScreen = (say: Saying) => void api.say(say).then(tellScreens, failed);
   const cardsWaiting = [...cards.values()].filter((card) => card.status === 'new').length;
 
   const on: RowActions = {
@@ -155,9 +158,9 @@ export const DjApp = ({ api, guestLink, language, tour = true }: Props) => {
           </label>
           <FolderButton folder={folder} t={t} onChoose={choose} onReconnect={reconnect} anyFiles={[...songs.values()].some((song) => song.file)} />
           <span class="dj-tools">
-            <button type="button" class={`btn cards-btn ${cardsWaiting ? 'btn-warm' : ''}`} data-tour="cards" aria-label={cardsWaiting ? `${t('cards')} ${cardsWaiting}` : t('cards')} title={t('cards')} onClick={() => (hide(), setMore(null), setSettings(false), setCardsOpen(true))}>
-              <Icon name="card" />
-              <span>{t('cards')}</span>
+            <button type="button" class={`btn cards-btn ${cardsWaiting ? 'btn-warm' : ''}`} data-tour="cards" aria-label={cardsWaiting ? `${t('onScreenTitle')}, ${t('cards')} ${cardsWaiting}` : t('onScreenTitle')} title={t('onScreenTitle')} onClick={() => (hide(), setMore(null), setSettings(false), setScreenOpen(true))}>
+              <Icon name="screen" />
+              <span>{t('onScreen')}</span>
               {cardsWaiting > 0 && <b class="num">{cardsWaiting}</b>}
             </button>
             <button type="button" class="icon-btn" aria-label={t('help')} title={t('help')} data-tour-start="dj-start">
@@ -172,6 +175,7 @@ export const DjApp = ({ api, guestLink, language, tour = true }: Props) => {
           </span>
         </header>
         {party.endsAt - now <= SOON_MS && <EndBar text={over ? t('djEnded') : t('djEndsSoon', { time: clock(party.endsAt) })} t={t} onLonger={() => goOn().catch(failed)} />}
+        {party.countdown && <CountBar countdown={party.countdown} skew={skew} t={t} onStop={() => void api.countdown({}).then(() => show(t('countStopped')), failed)} />}
 
         <div class="dj-body" onClickCapture={onePress}>
           <Deck playing={playing} next={next} hype={hype} t={t} on={on} saving={saving} chosen={chosen} />
@@ -216,7 +220,7 @@ export const DjApp = ({ api, guestLink, language, tour = true }: Props) => {
 
       {opened && <MoreSheet song={opened} t={t} act={act} api={api} onClose={() => setMore(null)} onFail={failed} />}
       {settings && <SettingsSheet party={party} guestLink={guestLink} t={t} api={api} onClose={() => setSettings(false)} onFail={failed} onTell={show} />}
-      {cardsOpen && <CardsSheet cards={cards} skew={live.skew} t={t} api={api} onAct={actCard} onClose={() => setCardsOpen(false)} onFail={failed} />}
+      {screenOpen && <ScreenSheet party={party} cards={cards} songs={songs} battle={live.battle} skew={skew} t={t} api={api} onCard={actCard} onSay={sayOnScreen} act={act} onClose={() => setScreenOpen(false)} onFail={failed} onTell={show} />}
       {warn && (
         <Sheet title={t('listen')} onClose={() => setWarn(null)} t={t}>
           <p>{t('previewWarn')}</p>
@@ -266,6 +270,19 @@ const EndBar = ({ text, t, onLonger }: { text: string; t: Say; onLonger: () => P
       <span>{text}</span>
       <button type="button" class="btn" disabled={busy} onClick={() => (setBusy(true), void onLonger().finally(() => setBusy(false)))}>
         {t('oneMoreHour')}
+      </button>
+    </div>
+  );
+};
+
+/** The DJ keeps the list in sight while the room counts, and can still call it off. */
+const CountBar = ({ countdown, skew, t, onStop }: { countdown: Countdown; skew: number; t: Say; onStop: () => void }) => {
+  const left = useSecondsLeft(countdown.at, skew, COUNT_SOON, 0);
+  return left === null ? null : (
+    <div class="end-bar count-bar" role="timer">
+      <b>{t('countBar', { time: runDown(left) })}</b>
+      <button type="button" class="btn" onClick={onStop}>
+        {t('countStop')}
       </button>
     </div>
   );

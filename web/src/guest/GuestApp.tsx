@@ -1,21 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { REACTIONS, type AskResult, type Card, type CardWords, type Song } from '../../../shared/types.ts';
+import { REACTIONS, type AskResult, type Card, type CardWords, type Countdown, type Song } from '../../../shared/types.ts';
 import type { GuestApi } from '../lib/api.ts';
-import { clock, minutesUntil } from '../lib/format.ts';
+import { useBattle } from '../lib/battle.ts';
+import { useSecondsLeft } from '../lib/countdown.ts';
+import { clock, minutesUntil, runDown } from '../lib/format.ts';
 import { useNote, useTick } from '../lib/hooks.ts';
 import type { Lang, Say } from '../lib/lang.ts';
 import { byLastChange, byLine, byVotes, pick, useLive } from '../lib/live.ts';
+import { usePhoneApp } from '../lib/phoneApp.ts';
 import { useTour } from '../tour/useTour.ts';
 import { CardArt } from '../ui/CardArt.tsx';
+import { CountdownShow, FINALE } from '../ui/CountdownShow.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Brand, Cover, NoteBar } from '../ui/parts.tsx';
 import { Reels } from '../ui/Tape.tsx';
+import { AppDoor, InstallSheet } from './AppDoor.tsx';
+import { BattleBox } from './BattleBox.tsx';
 import { CardMaker, CardPreview, MyCards } from './CardMaker.tsx';
 import { CardStory } from './CardStory.tsx';
 import { Composer } from './Composer.tsx';
 import { explain } from './failures.ts';
 import { MyMoment } from './MyMoment.tsx';
 import { MySongs } from './MySongs.tsx';
+import { RecapView } from './RecapView.tsx';
 import { guestTours } from './tours.ts';
 
 type Props = {
@@ -30,6 +37,11 @@ type Props = {
 const FRESH_MS = 90_000;
 const CARD_FRESH_MS = 15_000;
 const PLAYED_SHOWN = 25;
+/** How long a phone goes on showing who won. */
+const WINNER_SECONDS = 30;
+/** The phones hear of the countdown this long before, so that they are still open when it comes. */
+const COUNT_SOON = 10 * 60;
+const CHEER_SECONDS = 14;
 
 export const GuestApp = ({ api, language, tour = true, site = location.host }: Props) => {
   const { lang, t, flip } = language;
@@ -42,6 +54,9 @@ export const GuestApp = ({ api, language, tour = true, site = location.host }: P
   const [story, setStory] = useState<CardWords | null>(null);
   const seenCards = useRef(new Set<number>());
   const seenPlaying = useRef(new Set<number>());
+  const [installing, setInstalling] = useState(false);
+  const battle = useBattle(live.battle, skew, WINNER_SECONDS);
+  const app = usePhoneApp(api, lang, Boolean(party && !party.ended));
   useTick(20_000);
 
   const mine = me?.mine ?? {};
@@ -80,16 +95,51 @@ export const GuestApp = ({ api, language, tour = true, site = location.host }: P
     }
   }, [cards, skew, show, t]);
 
+  // Down in the list nobody would see the battle begin.
+  const battleId = battle?.phase === 'voting' ? battle.battle.id : null;
+  useEffect(() => {
+    if (battleId === null) return;
+    navigator.vibrate?.([120, 70, 120]);
+    if (scrollY > 200) show(t('battleOn'), 'good', { label: t('battleVote'), run: () => document.getElementById('battle')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) });
+  }, [battleId]);
+
   const fail = useCallback((error: unknown) => show(explain(error, t, party, skew), 'bad'), [show, t, party, skew]);
 
   const sent = useCallback(
     ({ song, merged, nextAskAt }: AskResult) => {
       change({ type: 'song', song });
       change({ type: 'me', edit: (now) => ({ ...now, nextAskAt, mine: { ...now.mine, [song.id]: merged ? (now.mine[song.id] ?? 'voted') : 'asked' } }) });
-      show(merged ? t('merged', { n: song.votes }) : t('sent'), 'good');
+      const words = merged ? t('merged', { n: song.votes }) : t('sent');
+      // The best moment to offer it: right now this guest is waiting for something.
+      if (!merged && (app.push === 'off' || app.push === 'app-first')) show(t('sentNotify'), 'good', { label: t('notifyMe'), run: () => flipPush.current() });
+      else show(words, 'good');
     },
-    [change, show, t],
+    [change, show, t, app.push],
   );
+
+  const flipPush = useRef(() => {});
+  flipPush.current = () => {
+    if (app.push === 'app-first') return setInstalling(true);
+    if (app.push === 'on') return void app.turnOff().then(() => show(t('notifyStopped')), fail);
+    void app.turnOn().then((now) => {
+      if (now === 'on') show(t('notifyOn'), 'good');
+      if (now === 'blocked') show(t('notifyBlocked'), 'bad');
+      if (now === 'failed') show(t('notifyFailed'), 'bad');
+    });
+  };
+  const install = () => void app.install().then((asked) => !asked && setInstalling(true), () => setInstalling(true));
+
+  const voteBattle = async (side: 0 | 1) => {
+    const before = live.battle?.mine ?? null;
+    if (!live.battle || before === side) return;
+    change({ type: 'side', side });
+    try {
+      await api.battle(live.battle.id, side);
+    } catch (error) {
+      change({ type: 'side', side: before });
+      fail(error);
+    }
+  };
 
   /** Shows the vote at once, and puts everything back if the server says no. */
   const vote = async (song: Song, on: boolean) => {
@@ -143,7 +193,12 @@ export const GuestApp = ({ api, language, tour = true, site = location.host }: P
           <bdi>{party.name}</bdi>
         </h1>
 
-        {party.ended ? (
+        {!party.ended && party.countdown && <CountStrip countdown={party.countdown} skew={skew} t={t} />}
+        {!party.ended && battle && <BattleBox now={battle} t={t} onVote={(side) => void voteBattle(side)} />}
+
+        {party.ended && party.recap ? (
+          <RecapView api={api} party={party} mine={mine} lang={lang} t={t} site={site} onFail={() => show(t('failed'), 'bad')} />
+        ) : party.ended ? (
           <section class="notice">
             <h2>{t('ended')}</h2>
             <p>{t(played.length ? 'endedText' : 'endedEmpty')}</p>
@@ -165,6 +220,8 @@ export const GuestApp = ({ api, language, tour = true, site = location.host }: P
             </button>
           </div>
         )}
+
+        {!party.ended && <AppDoor canInstall={app.canInstall} push={app.push} t={t} onInstall={install} onPush={() => flipPush.current()} />}
 
         {playing && !party.ended && <NowBand song={playing} t={t} onReact={(counts) => void api.react(counts).catch(() => undefined)} onShare={mine[playing.id] && (() => setMoment(playing.id))} />}
 
@@ -190,7 +247,7 @@ export const GuestApp = ({ api, language, tour = true, site = location.host }: P
           </section>
         )}
 
-        {played.length > 0 && (
+        {played.length > 0 && !(party.ended && party.recap) && (
           <section class="rack">
             <h2>{t('played')}</h2>
             <ul class="played">
@@ -204,11 +261,20 @@ export const GuestApp = ({ api, language, tour = true, site = location.host }: P
           </section>
         )}
 
-        {party.sponsor && (
-          <a class="sponsor" href={party.sponsor.url || undefined} target="_blank" rel="noopener noreferrer sponsored">
-            <b dir="auto">{party.sponsor.name}</b>
-            {party.sponsor.line && <span dir="auto">{party.sponsor.line}</span>}
+        {party.sponsors.map(({ name, line, url }, i) => (
+          <a key={i} class="sponsor" href={url || undefined} target="_blank" rel="noopener noreferrer sponsored">
+            <b dir="auto">{name}</b>
+            {line && <span dir="auto">{line}</span>}
           </a>
+        ))}
+
+        {/* The icon on the home screen still opens this party when the next one begins. */}
+        {party.ended && (
+          <p class="other-party">
+            <a class="btn" href="/">
+              {t('otherParty')}
+            </a>
+          </p>
         )}
       </main>
       <footer class="guest-foot">{t('tagline')}</footer>
@@ -228,9 +294,44 @@ export const GuestApp = ({ api, language, tour = true, site = location.host }: P
       )}
       {watching && <CardPreview card={watching} t={t} onClose={() => setWatching(null)} />}
       {story && <CardStory card={story} party={party.name} site={site} t={t} onClose={() => setStory(null)} onFail={() => show(t('failed'), 'bad')} />}
+      {installing && <InstallSheet t={t} onClose={() => setInstalling(false)} />}
+      {party.countdown && <Finale key={party.countdown.at} countdown={party.countdown} skew={skew} party={party.name} t={t} />}
       <NoteBar note={note} onClose={hide} t={t} />
       {moment !== null && songs.get(moment) && <MyMoment song={songs.get(moment) as Song} party={party} t={t} lang={lang} site={site} onClose={() => setMoment(null)} onTell={show} />}
     </div>
+  );
+};
+
+/** One line above everything: come back in seven minutes. */
+const CountStrip = ({ countdown, skew, t }: { countdown: Countdown; skew: number; t: Say }) => {
+  const left = useSecondsLeft(countdown.at, skew, COUNT_SOON, 1);
+  return left === null ? null : (
+    <p class="count-strip" role="timer">
+      {t('countSoon', { time: runDown(left) })}
+    </p>
+  );
+};
+
+/** The last ten seconds and the fireworks, on every phone in the room at once. Closed once, it stays closed. */
+const Finale = ({ countdown, skew, party, t }: { countdown: Countdown; skew: number; party: string; t: Say }) => {
+  const [closed, setClosed] = useState(false);
+  const left = useSecondsLeft(countdown.at, skew, FINALE, -CHEER_SECONDS);
+  const on = left !== null && !closed;
+  useEffect(() => {
+    // An open keyboard would hide half of it.
+    if (on) (document.activeElement as HTMLElement | null)?.blur?.();
+  }, [on]);
+  useEffect(() => {
+    if (on && left >= 0) navigator.vibrate?.(left === 0 ? [200, 80, 200, 80, 400] : 60);
+  }, [on, left]);
+  if (!on) return null;
+  return (
+    <>
+      <CountdownShow left={left} from={FINALE} countdown={countdown} party={party} t={t} />
+      <button type="button" class="icon-btn count-close" aria-label={t('close')} onClick={() => setClosed(true)}>
+        <Icon name="close" />
+      </button>
+    </>
   );
 };
 

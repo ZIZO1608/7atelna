@@ -2,12 +2,15 @@ import type { ErrorCode } from '../shared/types.ts';
 
 const STATUS: Record<ErrorCode, 400 | 401 | 403 | 404 | 409 | 410 | 413 | 415 | 429 | 500 | 507> = {
   'bad-request': 400,
+  'bad-code': 400,
   login: 401,
   forbidden: 403,
   muted: 403,
   'not-found': 404,
   closed: 409,
   'card-waiting': 409,
+  'battle-over': 409,
+  'code-taken': 409,
   ended: 410,
   'too-big': 413,
   'not-audio': 415,

@@ -1,0 +1,86 @@
+/* The countdown fills whatever it is on: a wall, an upright TV or a phone. */
+.count {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  overflow: hidden;
+  color: var(--cream);
+  font-family: var(--display);
+  line-height: 1;
+}
+.count b { font-weight: 400; font-variant-numeric: tabular-nums; direction: ltr; }
+
+/* ---- the reels run down ---- */
+.count-run { gap: calc(4 * var(--vh)); background: var(--wine-deep); animation: count-in 0.6s ease-out; }
+.count-run p { font-size: min(calc(9 * var(--vw)), calc(15 * var(--vh))); line-height: 1.2; }
+.count-deck { --d: min(calc(88 * var(--vw)), calc(190 * var(--vh))); position: relative; display: grid; place-items: center; width: var(--d); }
+.count-deck::before {
+  content: '';
+  position: absolute;
+  inset-inline: calc(-100 * var(--vw));
+  top: 14%;
+  height: 72%;
+  background: linear-gradient(to bottom, var(--s1) 0 33.4%, var(--s2) 33.4% 66.7%, var(--shell) 66.7%);
+}
+.count-deck svg { position: relative; display: block; width: 100%; direction: ltr; }
+.count-deck .pack { transition: r 1s linear; }
+.count-deck b { position: absolute; padding-top: 0.1em; font-size: calc(0.27 * var(--d)); }
+
+/* ---- ten to one ---- */
+.count-last { background: var(--shell); }
+/* Rays behind the number, turning a little with every second. */
+.count-last::before {
+  content: '';
+  position: absolute;
+  width: 250vmax;
+  height: 250vmax;
+  background: repeating-conic-gradient(var(--edge) 0 9deg, transparent 9deg 18deg);
+  animation: count-rays 20s linear infinite;
+}
+.count-last b {
+  position: relative;
+  padding-top: 0.1em;
+  color: var(--ink);
+  font-size: min(calc(75 * var(--vw)), calc(92 * var(--vh)));
+  animation: count-pop 1s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+/* ---- zero ---- */
+.count-cheer { gap: calc(5 * var(--vh)); background: var(--wine); animation: count-flash 0.9s ease-out; }
+.count-cheer canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.count-cheer h2 {
+  position: relative;
+  max-width: calc(94 * var(--vw));
+  margin: 0;
+  font-weight: 400;
+  font-size: min(calc(19 * var(--vw)), calc(34 * var(--vh)));
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--apricot);
+  animation: count-pop 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.count-cheer h2.middle { font-size: min(calc(19 * var(--vw)), calc(20 * var(--vh))); }
+.count-cheer h2.long { font-size: min(calc(11 * var(--vw)), calc(16 * var(--vh))); }
+.count-cheer h2.longest { font-size: min(calc(9.500 * var(--vw)), calc(11 * var(--vh))); }
+.count-cheer .tape { --w: min(calc(84 * var(--vw)), calc(64 * var(--vh))); animation: count-drop 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.35s backwards; }
+.count-cheer .tape-write { display: grid; align-content: center; text-align: center; }
+.count-cheer .tape-title { font-size: 4.2em; -webkit-line-clamp: 1; }
+.count-cheer .tape-title.long { font-size: 2.2em; }
+
+.count-close {
+  position: fixed;
+  z-index: 61;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  inset-inline-end: 12px;
+  background: rgb(42 6 18 / 0.45);
+}
+
+@keyframes count-in { from { opacity: 0; transform: scale(1.06); } }
+@keyframes count-rays { to { transform: rotate(360deg); } }
+@keyframes count-pop { from { transform: scale(1.7); opacity: 0; } 30% { opacity: 1; } 45% { transform: scale(1); } to { transform: scale(0.94); } }
+@keyframes count-drop { from { transform: translateY(calc(-120 * var(--vh))) rotate(-14deg); } }
+@keyframes count-flash { from { background: var(--cream); } }

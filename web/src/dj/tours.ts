@@ -58,10 +58,10 @@ export const djTours: TourDefinition[] = [
       },
       {
         target: '[data-tour="cards"]',
-        title: { ar: 'بطاقات للشاشة الكبيرة', en: 'Cards for the big screen' },
+        title: { ar: 'كل شي للشاشة الكبيرة', en: 'Everything for the big screen' },
         text: {
-          ar: 'الضيوف بيبعتوا معايدات. اقراها هون، ويلي بتعجبك اكبس «اعرضها» وبتفتح عالشاشة.',
-          en: 'Guests can send greetings. Read them here, and press “Show it” to open one on the screen.',
+          ar: 'من هون بتعرض بطاقات الضيوف، ورسايل متل «آخر الطلبات»، والعد التنازلي. وإذا صاحب السهرة مشغّلها، معركة أغاني.',
+          en: 'Show the guests’ greeting cards, messages like “Last requests”, and the countdown. Song battles are here too, if the party has them.',
         },
       },
       {

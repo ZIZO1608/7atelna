@@ -25,6 +25,13 @@ export const morningAfter = (night: string): number | null => {
   return Number.isNaN(date.getTime()) ? null : date.getTime();
 };
 
+/** The end of that day. */
+export const midnightAfter = (night: string): number => {
+  const date = new Date(`${night}T00:00`);
+  date.setDate(date.getDate() + 1);
+  return date.getTime();
+};
+
 /** What is wrong with this end time, if anything. */
 export const badEnd = (at: number): 'endsPast' | 'endsFar' | null => {
   const left = at - Date.now();

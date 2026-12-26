@@ -4,15 +4,14 @@ import { useTick } from '../lib/hooks.ts';
 import type { Say } from '../lib/lang.ts';
 import { CARD_TAPE, CardArt } from '../ui/CardArt.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { Sheet } from '../ui/parts.tsx';
 
 /** After this long every card has left the screen, even with a few in line. */
 const ON_SCREEN_MS = 120_000;
 
-type Props = { cards: ReadonlyMap<number, Card>; skew: number; t: Say; api: DjApi; onAct: (card: Card, action: CardAction) => void; onClose: () => void; onFail: () => void };
+type Props = { cards: ReadonlyMap<number, Card>; skew: number; t: Say; api: DjApi; onAct: (card: Card, action: CardAction) => void; onFail: () => void };
 
 /** Greeting cards from the guests. Nothing reaches the big screen without a press here. */
-export const CardsSheet = ({ cards, skew, t, api, onAct, onClose, onFail }: Props) => {
+export const CardsTab = ({ cards, skew, t, api, onAct, onFail }: Props) => {
   useTick(10_000);
   const all = [...cards.values()];
   const waiting = all.filter((card) => card.status === 'new');
@@ -60,7 +59,7 @@ export const CardsSheet = ({ cards, skew, t, api, onAct, onClose, onFail }: Prop
   };
 
   return (
-    <Sheet title={t('cards')} onClose={onClose} t={t}>
+    <>
       {recent && (
         <button type="button" class="btn btn-warm btn-wide" onClick={() => void api.clearScreen().catch(onFail)}>
           <Icon name="close" />
@@ -74,6 +73,6 @@ export const CardsSheet = ({ cards, skew, t, api, onAct, onClose, onFail }: Prop
           <ul class="dj-cards">{before.map(row)}</ul>
         </details>
       )}
-    </Sheet>
+    </>
   );
 };

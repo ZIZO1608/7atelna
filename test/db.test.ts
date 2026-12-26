@@ -8,7 +8,8 @@ import { openDb, STEPS } from '../server/db.ts';
 
 /** A party in the middle of the night: one song lined up, one still waiting. */
 const NIGHT = `
-INSERT INTO parties (id, code, name, dj_key, created_at, ends_at) VALUES (1, 'abc', 'Old party', 'k', 1, 2);
+INSERT INTO parties (id, code, name, dj_key, sponsor_name, sponsor_line, sponsor_url, created_at, ends_at)
+  VALUES (1, 'abc', 'Old party', 'k', 'Cafe', 'Free tea', 'https://cafe.example/', 1, 2), (2, 'def', 'No sponsor', 'k', '', '', '', 1, 2);
 INSERT INTO guests (id, party_id, token_hash, name, created_at) VALUES (1, 1, 'h', 'Maya', 1);
 INSERT INTO songs (id, party_id, guest_id, song_key, kind, title, color, public, status, asked_at, changed_at)
   VALUES (1, 1, 1, 'a', 'text', 'Lined up', 0, 0, 'next', 1, 1), (2, 1, 1, 'b', 'text', 'Waiting', 0, 0, 'new', 1, 1);
@@ -20,17 +21,20 @@ test('a database from any older version gains what is missing and keeps its part
   for (let version = 1; version < STEPS.length; version++) {
     const path = join(dir, `version-${version}.db`);
     const old = new DatabaseSync(path);
-    for (const step of STEPS.slice(0, version)) old.exec(step);
-    old.exec(`${NIGHT} PRAGMA user_version = ${version};`);
+    const [first = '', ...rest] = STEPS.slice(0, version);
+    for (const step of [first, NIGHT, ...rest]) old.exec(step);
+    old.exec(`PRAGMA user_version = ${version};`);
     old.close();
 
     const db = openDb(path);
     const all = (sql: string) => db.prepare(sql).all().map((row) => Object.values(row));
     assert.deepEqual(all('PRAGMA user_version'), [[STEPS.length]]);
-    assert.deepEqual(all('SELECT name FROM parties'), [['Old party']]);
+    assert.deepEqual(all('SELECT name FROM parties'), [['Old party'], ['No sponsor']]);
     assert.deepEqual(all('SELECT count(*) FROM cards'), [[0]]);
     // The big screen goes on showing the words of a song that was already lined up.
     assert.deepEqual(all('SELECT shown_name, shown_note FROM votes ORDER BY song_id'), [['Maya', 'for Dana'], ['', '']]);
+    assert.deepEqual(all('SELECT * FROM sponsors'), [[1, 0, 'Cafe', 'Free tea', 'https://cafe.example/']]);
+    assert.deepEqual(all('SELECT battles, recap, countdown_at FROM parties WHERE id = 1'), [[0, 0, null]]);
     db.close();
     openDb(path).close();
   }

@@ -9,8 +9,8 @@ export const adminTours: TourDefinition[] = [
         target: '[data-tour="new-party"]',
         title: { ar: 'اعمل السهرة', en: 'Create the party' },
         text: {
-          ar: 'اكتب اسمها واختار الليلة. بتخلص تاني يوم الصبح الساعة 8، وفيك تغيّر الوقت. بهالوقت بيوقف الـQR وبتنمسح الملفات المرفوعة.',
-          en: 'Give it a name and choose the night. It ends at 8 the next morning, unless you change that. Then the QR stops working and uploaded files are deleted.',
+          ar: 'اكتب اسمها واختار الليلة. بتخلص تاني يوم الصبح الساعة 8، وفيك تغيّر الوقت. بهالوقت بيوقف الـQR وبتنمسح الملفات المرفوعة. وفيك تحط رمز خاص، ومعركة أغاني، وشريط السهرة، والرعاة.',
+          en: 'Give it a name and choose the night. It ends at 8 the next morning, unless you change that. Then the QR stops working and uploaded files are deleted. You can also choose your own code, a song battle, the night on tape, and sponsors.',
         },
       },
       {
@@ -47,10 +47,10 @@ export const adminTours: TourDefinition[] = [
         target: '[data-tour="settings"]',
         optional: true,
         wait: 400,
-        title: { ar: 'الإعدادات والإعلان', en: 'Settings and the ad' },
+        title: { ar: 'الإعدادات والرعاة', en: 'Settings and sponsors' },
         text: {
-          ar: 'من هون بتغيّر الوقت بين الطلبات، وبتحط إعلان بيطلع عند الضيوف وعلى الشاشة.',
-          en: 'Change the wait between requests, or add an ad that guests see on their phones and the big screen.',
+          ar: 'من هون بتغيّر الوقت بين الطلبات، وبتشغّل الزيادات، وبتضيف رعاة بيطلعوا بالدور على الشاشة.',
+          en: 'Change the wait between requests, tick the extras, or add sponsors that take turns on the big screen.',
         },
       },
     ],

@@ -71,7 +71,7 @@ export const AdminApp = () => {
         </button>
       </header>
       <main>
-        <NewParty t={t} onMade={(id) => (setOpened(id), void load())} onFail={() => show(t('failed'), 'bad')} />
+        <NewParty base={where.base} t={t} onMade={(id) => (setOpened(id), void load())} onFail={() => show(t('failed'), 'bad')} />
         <section>
           <h1>{t('adminTitle')}</h1>
           {info.parties.length === 0 && <p class="hint">{t('noParties')}</p>}

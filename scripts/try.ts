@@ -14,7 +14,15 @@ const dir = mkdtempSync(join(tmpdir(), '7atelna-try-'));
 const { parties, port, stop } = await start({ ...config, dataDir: dir, uploadDir: join(dir, 'uploads') }, PASSWORD).catch((error: unknown) => explainStart(error, config));
 
 const party = parties.create({ name: 'سهرة رأس السنة', code: 'try' });
-parties.update(party.id, { cooldownMin: 0, sponsorName: process.env.TRY_SPONSOR ?? '' });
+parties.update(party.id, {
+  cooldownMin: 0,
+  battles: true,
+  recap: true,
+  sponsors: [
+    { name: 'كافيه الياسمين', line: 'قهوتك بعد السهرة علينا' },
+    { name: 'Studio Nour', line: 'Party photos the next morning' },
+  ],
+});
 
 type Sample = { title: string; artist: string; seconds?: number; by: string; note?: string; votes: number; typed?: boolean; link?: string; host?: string };
 const SAMPLES: Sample[] = [

@@ -94,10 +94,29 @@
 .ask-yes .btn:first-child { background: var(--wine-line); }
 /* A tick with its reason. The whole row can be pressed. */
 .tick { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 48px; cursor: pointer; }
-.tick input { width: 26px; height: 26px; margin: 2px 0 0; accent-color: var(--turquoise); cursor: pointer; }
+.tick input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 1px 0 0;
+  border: 2px solid var(--cream-soft);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out;
+}
+.tick input:checked { border-color: var(--turquoise); background: var(--turquoise); }
+.tick input:checked::before { content: ''; width: 8px; height: 14px; margin-top: -4px; border: solid var(--ink); border-width: 0 3px 3px 0; border-radius: 1px; transform: rotate(45deg); }
+.when { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; }
 .tick b { display: block; font-weight: 600; }
 .tick small { display: block; font-size: 14px; color: var(--cream-soft); }
 .sponsor-edit { display: grid; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--wine-line); }
+.logo-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.logo-edit .btn { position: relative; overflow: hidden; }
+.logo-edit input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.logo-edit .btn:focus-within { outline: 3px solid var(--turquoise); outline-offset: 2px; }
+.logo-edit small { flex-basis: 100%; }
 .sponsor-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sponsor-head b { min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 640px) {

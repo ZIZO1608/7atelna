@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { COUNTDOWN_FROM, REACTIONS, TAPE_COLORS, type Card, type Countdown, type Saying, type ScreenSong, type Sponsor } from '../../../shared/types.ts';
+import { COUNTDOWN_FROM, LIMITS, REACTIONS, TAPE_COLORS, type Card, type Countdown, type Saying, type ScreenSong, type Sponsor } from '../../../shared/types.ts';
 import type { ScreenApi } from '../lib/api.ts';
 import { useBattle } from '../lib/battle.ts';
 import { useSecondsLeft } from '../lib/countdown.ts';
-import { runDown } from '../lib/format.ts';
+import { clock, runDown } from '../lib/format.ts';
 import { useStayAwake } from '../lib/hooks.ts';
 import { sayBy, type Lang, type Say } from '../lib/lang.ts';
 import { remember } from '../lib/store.ts';
@@ -12,6 +12,7 @@ import { CardShow } from '../ui/CardShow.tsx';
 import { CHEER_SECONDS, CountdownShow, FINALE } from '../ui/CountdownShow.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Address, Brand, Cover } from '../ui/parts.tsx';
+import { SponsorLogo } from '../ui/SponsorLogo.tsx';
 import { Qr } from '../ui/Qr.tsx';
 import { SayShow } from '../ui/SayShow.tsx';
 import { playBeat, playCheer, playSay, soundAwake, soundWanted, wakeSound } from '../ui/sound.ts';
@@ -43,6 +44,7 @@ export const ScreenApp = ({ api, guestLink, language }: Props) => {
   const battle = useBattle(live.battle, skew, WINNER_SECONDS);
   useBeats(left);
 
+  const breakLeft = useSecondsLeft(party && !party.ended ? party.backAt : null, skew, LIMITS.breakMin * 60, 1);
   const playing = pick(songs, 'playing', byLine)[0];
   const next = useMemo(() => pick(songs, 'next', byLine).slice(0, NEXT_SHOWN), [songs]);
   const wanted = useMemo(() => pick(songs, 'new', byVotes).slice(0, ROWS_SHOWN), [songs]);
@@ -62,7 +64,11 @@ export const ScreenApp = ({ api, guestLink, language }: Props) => {
       ) : (
         <section class="wall-now" aria-label={t('nowPlaying')}>
           <div class="wall-deck">
-            {playing ? (
+            {breakLeft !== null && party.backAt ? (
+              <Tape color={resting}>
+                <TapeWords title={t('breakWall')} artist={t('breakWallText', { time: clock(party.backAt) })} />
+              </Tape>
+            ) : playing ? (
               <NowPlaying song={playing} t={t} />
             ) : (
               <Tape color={resting}>
@@ -144,9 +150,12 @@ const Sponsors = ({ sponsors }: { sponsors: Sponsor[] }) => {
   const sponsor = sponsors[at];
   return sponsor ? (
     <div class="wall-sponsor">
-      <p key={at} dir="auto">
-        <b>{sponsor.name}</b> {sponsor.line}
-      </p>
+      <div key={at} class="wall-sponsor-in">
+        {sponsor.logo && <SponsorLogo logo={sponsor.logo} />}
+        <p dir="auto">
+          <b>{sponsor.name}</b> {sponsor.line}
+        </p>
+      </div>
       {count > 1 && (
         <span aria-hidden="true">
           {sponsors.map((_, i) => (

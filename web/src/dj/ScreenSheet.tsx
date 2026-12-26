@@ -9,6 +9,7 @@ import { recall, remember } from '../lib/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Sheet } from '../ui/parts.tsx';
 import { SAY_TAPE, wordsOf } from '../ui/SayShow.tsx';
+import { TimeField } from '../ui/TimeField.tsx';
 import { CardsTab } from './CardsTab.tsx';
 
 type Props = {
@@ -158,10 +159,7 @@ const CountdownTab = ({ party, t, api, onFail, onTell }: CountdownProps) => {
           if (at) void set({ at });
         }}
       >
-        <label class="field">
-          <span>{t('countAt')}</span>
-          <input class="input" type="time" required value={time} onInput={(e) => setTime(e.currentTarget.value)} />
-        </label>
+        <TimeField label={t('countAt')} value={time} t={t} onPick={setTime} />
         <button class="btn btn-main">{t('countSet')}</button>
       </form>
     </>

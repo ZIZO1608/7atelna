@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -53,6 +54,8 @@ export type PartyRow = {
   ends_at: number;
   battles: number;
   recap: number;
+  breaks: number;
+  back_at: number | null;
   countdown_at: number | null;
   countdown_kind: Countdown['kind'];
   countdown_text: string;
@@ -205,13 +208,15 @@ export class Parties {
           : null,
       battles: party.battles === 1,
       recap: party.recap === 1,
+      breaks: party.breaks === 1,
+      backAt: backAt(party),
       online: this.#hub.online(party.id),
     };
   }
 
   #sponsors(partyId: number): Sponsor[] {
-    const rows = this.#db.prepare('SELECT name, line, url FROM sponsors WHERE party_id = ? ORDER BY place').all(partyId) as Sponsor[];
-    return rows.map(({ name, line, url }) => ({ name, line, url }));
+    const rows = this.#db.prepare('SELECT name, line, url, logo FROM sponsors WHERE party_id = ? ORDER BY place').all(partyId) as Sponsor[];
+    return rows.map((row) => ({ ...row }));
   }
 
   /** Name, code and end, and then everything that can also be changed later. All of it, or no party at all. */
@@ -248,7 +253,7 @@ export class Parties {
     const countdown = input.countdown === undefined ? null : checkCountdown(input.countdown);
     this.#db
       .prepare(
-        `UPDATE parties SET name = ?, open = ?, cooldown_min = ?, ends_at = ?, battles = ?, recap = ?,
+        `UPDATE parties SET name = ?, open = ?, cooldown_min = ?, ends_at = ?, battles = ?, recap = ?, breaks = ?,
            countdown_at = ?, countdown_kind = ?, countdown_text = ? WHERE id = ?`,
       )
       .run(
@@ -258,6 +263,7 @@ export class Parties {
         checkEnd(input.endsAt) ?? party.ends_at,
         tick(input.battles, party.battles),
         tick(input.recap, party.recap),
+        tick(input.breaks, party.breaks),
         countdown ? countdown.at : party.countdown_at,
         countdown ? countdown.kind : party.countdown_kind,
         countdown ? countdown.text : party.countdown_text,
@@ -269,8 +275,36 @@ export class Parties {
 
   #writeSponsors(partyId: number, sponsors: Sponsor[]): void {
     this.#db.prepare('DELETE FROM sponsors WHERE party_id = ?').run(partyId);
-    const add = this.#db.prepare('INSERT INTO sponsors (party_id, place, name, line, url) VALUES (?, ?, ?, ?, ?)');
-    sponsors.forEach(({ name, line, url }, place) => add.run(partyId, place, name, line, url));
+    const add = this.#db.prepare('INSERT INTO sponsors (party_id, place, name, line, url, logo) VALUES (?, ?, ?, ?, ?, ?)');
+    const known = this.#db.prepare('SELECT 1 FROM logos WHERE id = ?');
+    sponsors.forEach(({ name, line, url, logo }, place) => {
+      if (logo && !known.get(logo)) throw new Refusal('bad-request');
+      add.run(partyId, place, name, line, url, logo);
+    });
+  }
+
+  /** Keeps a sponsor's picture and answers with its name. The party it is for may not be made yet. */
+  addLogo(bytes: Uint8Array): string {
+    const mime = pictureType(bytes);
+    if (!mime) throw new Refusal('bad-request');
+    const id = createHash('sha256').update(bytes).digest('hex').slice(0, 32);
+    this.#db.prepare('DELETE FROM logos WHERE added_at < ? AND id NOT IN (SELECT logo FROM sponsors)').run(Date.now() - 24 * HOUR_MS);
+    this.#db.prepare('INSERT INTO logos (id, mime, bytes, added_at) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET added_at = excluded.added_at').run(id, mime, bytes, Date.now());
+    return id;
+  }
+
+  logo(id: string): { mime: string; bytes: Uint8Array } {
+    const row = this.#db.prepare('SELECT mime, bytes FROM logos WHERE id = ?').get(id) as { mime: string; bytes: Uint8Array } | undefined;
+    if (!row) throw new Refusal('not-found');
+    return row;
+  }
+
+  /** No new requests for this many minutes. Zero means the DJ is back. Votes go on, and so does everything else. */
+  takeBreak(party: PartyRow, minutes: unknown): void {
+    if (typeof minutes !== 'number' || !(minutes >= 0 && minutes <= LIMITS.breakMin)) throw new Refusal('bad-request');
+    if (minutes && !party.breaks) throw new Refusal('forbidden');
+    this.#db.prepare('UPDATE parties SET back_at = ? WHERE id = ?').run(minutes ? Date.now() + minutes * 60_000 : null, party.id);
+    this.#tellParty(party.id);
   }
 
   newDjKey(id: number): PartyRow {
@@ -432,6 +466,8 @@ export class Parties {
   checkMayAsk(party: PartyRow, guest: GuestRow): void {
     this.checkWelcome(party, guest);
     if (!party.open) throw new Refusal('closed');
+    const back = backAt(party);
+    if (back) throw new Refusal('break', back);
   }
 
   /** While requests are paused, a guest may still send a file the DJ asked for. */
@@ -1119,6 +1155,17 @@ const checkCountdown = (value: unknown): { at: number | null; kind: Countdown['k
   return { at: moment, kind: COUNTDOWN_KINDS.find((one) => one === kind) ?? 'party', text: cleanText(text, LIMITS.sayText) };
 };
 
+/** When the break is over, or null when there is none. Taking the tick away ends it too. */
+const backAt = (party: PartyRow): number | null => (party.breaks && party.back_at !== null && party.back_at > Date.now() ? party.back_at : null);
+
+/** Tells by the first bytes. Drawings (SVG) can carry scripts, so only these three. */
+const pictureType = (bytes: Uint8Array): string | null => {
+  const start = Buffer.from(bytes.subarray(0, 12)).toString('latin1');
+  if (start.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png';
+  if (start.startsWith('\xff\xd8\xff')) return 'image/jpeg';
+  return start.startsWith('RIFF') && start.endsWith('WEBP') ? 'image/webp' : null;
+};
+
 /** One without a name is an empty line of the form, and is left out. */
 const checkSponsors = (value: unknown): Sponsor[] => {
   if (!Array.isArray(value) || value.length > LIMITS.sponsors) throw new Refusal('bad-request');
@@ -1127,6 +1174,7 @@ const checkSponsors = (value: unknown): Sponsor[] => {
       name: cleanText(one?.name, LIMITS.sponsorName),
       line: cleanText(one?.line, LIMITS.sponsorLine),
       url: checkWebLink(one?.url),
+      logo: typeof one?.logo === 'string' ? one.logo : '',
     }))
     .filter(({ name }) => name);
 };
@@ -1134,6 +1182,8 @@ const checkSponsors = (value: unknown): Sponsor[] => {
 const checkWebLink = (value: unknown): string => {
   const text = typeof value === 'string' ? value.trim() : '';
   if (!text) return '';
+  // What people write when they mean Instagram.
+  if (/^@[\w.]{1,30}$/.test(text)) return `https://www.instagram.com/${text.slice(1)}/`;
   try {
     const url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
     if ((url.protocol === 'https:' || url.protocol === 'http:') && url.href.length <= LIMITS.sponsorUrl) return url.href;

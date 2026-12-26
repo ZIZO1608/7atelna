@@ -31,8 +31,8 @@ test('sponsors are kept in order, and a bad one refuses the whole party', async 
   const sponsors = [{ name: 'Cafe', line: 'Free tea', url: 'cafe.example' }, { name: '  ', line: 'nobody' }, { name: 'Bakery' }];
   await make({ code: 'SPON', sponsors });
   assert.deepEqual((await seen('SPON')).sponsors, [
-    { name: 'Cafe', line: 'Free tea', url: 'https://cafe.example/' },
-    { name: 'Bakery', line: '', url: '' },
+    { name: 'Cafe', line: 'Free tea', url: 'https://cafe.example/', logo: '' },
+    { name: 'Bakery', line: '', url: '', logo: '' },
   ]);
   const { id } = (await app.admin.get('/api/admin/parties')).body.parties.find((p: Party) => p.code === 'SPON');
   await app.admin.patch(`/api/admin/parties/${id}`, { name: 'Renamed' });
@@ -43,6 +43,65 @@ test('sponsors are kept in order, and a bad one refuses the whole party', async 
   assert.equal((await make({ code: 'SPON2', sponsors: [{ name: 'x', url: 'javascript:alert(1)' }] })).status, 400);
   assert.equal((await make({ code: 'SPON2', sponsors: Array.from({ length: 9 }, () => ({ name: 'x' })) })).status, 400);
   assert.equal((await app.browser().get('/api/p/SPON2')).status, 404, 'half a party is not left behind');
+});
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+test('a sponsor has a logo, and only real pictures from the owner are taken', async () => {
+  const { logo } = (await app.admin.raw('POST', '/api/admin/logos', PNG)).body;
+  assert.equal((await make({ code: 'LOGO', sponsors: [{ name: 'Cafe', url: '@cafe.yasmin', logo }] })).status, 200);
+  assert.deepEqual((await seen('LOGO')).sponsors, [{ name: 'Cafe', line: '', url: 'https://www.instagram.com/cafe.yasmin/', logo }]);
+  const picture = await app.browser().get(`/logos/${logo}`);
+  assert.equal(picture.headers.get('content-type'), 'image/png');
+  assert.equal(picture.headers.get('x-content-type-options'), 'nosniff');
+  assert.deepEqual(Buffer.from(picture.body), PNG);
+
+  assert.equal((await app.browser().raw('POST', '/api/admin/logos', PNG)).status, 401);
+  assert.equal((await app.admin.raw('POST', '/api/admin/logos', '<svg onload="alert(1)"/>')).status, 400);
+  assert.equal((await app.admin.raw('POST', '/api/admin/logos', Buffer.concat([PNG, Buffer.alloc(1_000_000)]))).status, 413);
+  assert.equal((await make({ sponsors: [{ name: 'Cafe', logo: '../../etc/passwd' }] })).status, 400);
+  assert.equal((await app.browser().get('/logos/nothing')).status, 404);
+});
+
+test('during a break nobody asks for a new song, and voting goes on', async () => {
+  const p = await app.party();
+  const dj = await app.dj(p);
+  const { song } = await askFor(p.code, 'Before the break');
+  // Others see a typed song only once the DJ has picked it.
+  await dj.post(`/api/dj/${p.code}/songs/${song}`, { action: 'next' });
+  const phone = await app.browser().live(`/api/p/${p.code}/live`);
+  const before = Date.now();
+  assert.equal((await dj.post(`/api/dj/${p.code}/break`, { minutes: 10 })).status, 200);
+  const told = await phone.until((m) => m.find((x) => x.type === 'party' && x.party.backAt));
+  const backAt = told.type === 'party' ? told.party.backAt : null;
+  assert.ok(backAt && backAt >= before + 600_000 && backAt <= Date.now() + 600_000);
+
+  const guest = app.browser();
+  const refused = await guest.post(`/api/p/${p.code}/songs`, { text: 'Too early' });
+  assert.deepEqual([refused.status, refused.body], [409, { error: 'break', retryAt: backAt }]);
+  assert.equal((await guest.post(`/api/p/${p.code}/songs/${song}/vote`, { on: true })).status, 200);
+
+  await dj.post(`/api/dj/${p.code}/break`, { minutes: 0 });
+  assert.equal((await seen(p.code)).backAt, null);
+  assert.equal((await guest.post(`/api/p/${p.code}/songs`, { text: 'Now it works' })).status, 200);
+});
+
+test('a break ends by itself, and only a party with the tick has one', async () => {
+  const p = await app.party();
+  const dj = await app.dj(p);
+  await dj.post(`/api/dj/${p.code}/break`, { minutes: 0.005 });
+  assert.equal((await app.browser().post(`/api/p/${p.code}/songs`, { text: 'During it' })).body.error, 'break');
+  await new Promise((done) => setTimeout(done, 350));
+  assert.equal((await app.browser().post(`/api/p/${p.code}/songs`, { text: 'After it' })).status, 200);
+
+  for (const minutes of [-1, 121, '5', null]) assert.equal((await dj.post(`/api/dj/${p.code}/break`, { minutes })).status, 400);
+  assert.equal((await app.browser().post(`/api/dj/${p.code}/break`, { minutes: 5 })).status, 401);
+
+  await dj.post(`/api/dj/${p.code}/break`, { minutes: 5 });
+  const { id } = (await app.admin.get('/api/admin/parties')).body.parties.find((one: Party) => one.code === p.code);
+  await app.admin.patch(`/api/admin/parties/${id}`, { breaks: false });
+  assert.equal((await seen(p.code)).backAt, null, 'taking the tick away ends the break');
+  assert.equal((await dj.post(`/api/dj/${p.code}/break`, { minutes: 5 })).status, 403);
 });
 
 test('the DJ sets, moves and stops the countdown, and every page hears it', async () => {

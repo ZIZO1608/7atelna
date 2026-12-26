@@ -36,7 +36,7 @@ export default defineConfig({
   root: 'web',
   plugins: [partyRoutes(), serviceWorker()],
   esbuild: { jsx: 'automatic', jsxImportSource: 'preact' },
-  server: { proxy: { '/api': 'http://localhost:3000' } },
+  server: { proxy: { '/api': 'http://localhost:3000', '/logos': 'http://localhost:3000' } },
   build: {
     outDir: '../dist',
     emptyOutDir: true,

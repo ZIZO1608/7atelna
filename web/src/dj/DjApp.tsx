@@ -17,6 +17,7 @@ import { History } from './History.tsx';
 import { MoreSheet } from './MoreSheet.tsx';
 import { usePreview } from './preview.ts';
 import { Row, type RowActions } from './Row.tsx';
+import { BreakBar, BreakSheet } from './Break.tsx';
 import { ScreenSheet } from './ScreenSheet.tsx';
 import { SettingsSheet } from './SettingsSheet.tsx';
 import { djTours } from './tours.ts';
@@ -43,6 +44,7 @@ export const DjApp = ({ api, guestLink, language, tour = true }: Props) => {
   const [example, setExample] = useState(() => exampleSong(t));
   const [more, setMore] = useState<number | null>(null);
   const [settings, setSettings] = useState(false);
+  const [resting, setResting] = useState(false);
   const [screenOpen, setScreenOpen] = useState(false);
   const [warn, setWarn] = useState<DjSong | null>(null);
   useStayAwake();
@@ -156,6 +158,11 @@ export const DjApp = ({ api, guestLink, language, tour = true }: Props) => {
             <i />
             <span>{t(over ? 'ended' : party.open ? 'requestsOpen' : 'requestsClosed')}</span>
           </label>
+          {party.breaks && !over && (
+            <button type="button" class={`icon-btn break-btn ${party.backAt ? 'on' : ''}`} aria-label={t('break')} title={t('break')} onClick={() => (hide(), setMore(null), setSettings(false), setResting(true))}>
+              <Icon name="cup" />
+            </button>
+          )}
           <FolderButton folder={folder} t={t} onChoose={choose} onReconnect={reconnect} anyFiles={[...songs.values()].some((song) => song.file)} />
           <span class="dj-tools">
             <button type="button" class={`btn cards-btn ${cardsWaiting ? 'btn-warm' : ''}`} data-tour="cards" aria-label={cardsWaiting ? `${t('onScreenTitle')}, ${t('cards')} ${cardsWaiting}` : t('onScreenTitle')} title={t('onScreenTitle')} onClick={() => (hide(), setMore(null), setSettings(false), setScreenOpen(true))}>
@@ -175,6 +182,7 @@ export const DjApp = ({ api, guestLink, language, tour = true }: Props) => {
           </span>
         </header>
         {party.endsAt - now <= SOON_MS && <EndBar text={over ? t('djEnded') : t('djEndsSoon', { time: clock(party.endsAt) })} t={t} onLonger={() => goOn().catch(failed)} />}
+        {party.backAt && !over && <BreakBar backAt={party.backAt} skew={skew} t={t} onBack={() => void api.takeBreak(0).catch(failed)} />}
         {party.countdown && <CountBar countdown={party.countdown} skew={skew} t={t} onStop={() => void api.countdown({}).then(() => show(t('countStopped')), failed)} />}
 
         <div class="dj-body" onClickCapture={onePress}>
@@ -220,6 +228,7 @@ export const DjApp = ({ api, guestLink, language, tour = true }: Props) => {
 
       {opened && <MoreSheet song={opened} t={t} act={act} api={api} onClose={() => setMore(null)} onFail={failed} />}
       {settings && <SettingsSheet party={party} guestLink={guestLink} t={t} api={api} onClose={() => setSettings(false)} onFail={failed} onTell={show} />}
+      {resting && <BreakSheet t={t} onClose={() => setResting(false)} onPick={(minutes) => (setResting(false), void api.takeBreak(minutes).catch(failed))} />}
       {screenOpen && <ScreenSheet party={party} cards={cards} songs={songs} battle={live.battle} skew={skew} t={t} api={api} onCard={actCard} onSay={sayOnScreen} act={act} onClose={() => setScreenOpen(false)} onFail={failed} onTell={show} />}
       {warn && (
         <Sheet title={t('listen')} onClose={() => setWarn(null)} t={t}>

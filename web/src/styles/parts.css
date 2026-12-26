@@ -273,6 +273,57 @@
 .drop-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 4px 14px; border-radius: 14px; font-weight: 500; cursor: pointer; }
 .drop-list .at { background: var(--apricot); }
 .drop-list [aria-selected='true'] { font-weight: 600; }
+
+/* A calendar and a clock, on the same paper. The stripes run under the month like on a tape. */
+.drop-empty { color: var(--cream-soft); }
+.cal {
+  position: fixed;
+  z-index: 35;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border-radius: 22px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.5);
+  animation: drop-in 0.16s ease-out;
+}
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-bottom: 14px;
+  background: linear-gradient(var(--orange) 33.4%, var(--apricot) 33.4% 66.7%, var(--turquoise) 66.7%) bottom / 100% 9px no-repeat;
+}
+.cal-head b { font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 1.2; }
+.cal .icon-btn { color: var(--ink); }
+.cal .icon-btn:disabled { opacity: 0.25; }
+.cal-turn.right svg { transform: rotate(90deg); }
+.cal-turn.left svg { transform: rotate(-90deg); }
+.cal-days { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; row-gap: 2px; }
+.cal-days abbr { padding-block: 4px; font-size: 13px; font-weight: 600; text-decoration: none; opacity: 0.7; }
+.cal-days button { width: 42px; max-width: 100%; height: 42px; border-radius: 50%; font-weight: 500; font-variant-numeric: tabular-nums; }
+.cal-days .today { box-shadow: inset 0 0 0 2px var(--orange); }
+.cal-days [aria-disabled='true'] { opacity: 0.3; cursor: default; }
+.cal-days [aria-pressed='true'] { background: var(--ink); color: var(--apricot); font-weight: 600; box-shadow: none; }
+.cal :focus-visible { outline-color: var(--orange); }
+.cal-foot { display: flex; gap: 8px; margin-top: 10px; }
+.cal-foot .btn { flex: 1; min-height: 44px; padding-inline: 10px; }
+.cal-foot .btn:not(.btn-warm) { color: var(--cream); }
+.times { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; }
+.times-reels { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; min-height: 0; font-family: var(--display); font-weight: 700; font-size: 20px; }
+.times-reels ul { position: relative; height: 100%; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: 14px; text-align: center; -webkit-mask: linear-gradient(transparent, #000 22% 78%, transparent); mask: linear-gradient(transparent, #000 22% 78%, transparent); }
+.times-reels ul::-webkit-scrollbar { display: none; }
+.times-reels ul::before,
+.times-reels ul::after { content: ''; display: block; height: 100px; }
+.times-reels li { display: grid; place-items: center; height: 44px; border-radius: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.times-reels [aria-selected='true'] { background: var(--ink); color: var(--apricot); }
+@media (hover: hover) {
+  .cal .icon-btn:hover:not(:disabled) { background: rgb(42 6 18 / 0.1); }
+  .cal-days button:hover:not([aria-pressed='true'], [aria-disabled='true']),
+  .times-reels li:hover:not([aria-selected='true']) { background: var(--apricot); }
+}
 @keyframes drop-in { from { opacity: 0; transform: translateY(-6px); } }
 
 /* A greeting card's picture on its own colour. */
@@ -287,3 +338,6 @@
   background: var(--shell);
 }
 .card-thumb .card-art { width: 100%; }
+
+/* White behind it, as on paper, because most logos are made for that. */
+.sponsor-logo { flex: none; width: 56px; height: 56px; object-fit: contain; padding: 4px; border-radius: 12px; background: #fff; }

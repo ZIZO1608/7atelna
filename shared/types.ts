@@ -19,6 +19,8 @@ export const LIMITS = {
   sponsorName: 40,
   sponsorLine: 80,
   sponsorUrl: 300,
+  logoBytes: 1_000_000,
+  breakMin: 120,
 } as const;
 
 export type SongStatus = 'new' | 'next' | 'playing' | 'played' | 'skipped';
@@ -108,7 +110,8 @@ export type Card = CardWords & {
 
 export type CardAction = 'show' | 'skip';
 
-export type Sponsor = { name: string; line: string; url: string };
+/** `logo` is the name of a picture under /logos, `url` a page or a profile. Both may be empty. */
+export type Sponsor = { name: string; line: string; url: string; logo: string };
 
 /** What the DJ can put on the big screen with one press. `own` carries words the DJ typed. */
 export const SAYINGS = ['last-requests', 'cake', 'dance', 'photo', 'thanks', 'own'] as const;
@@ -155,6 +158,9 @@ export type Party = {
   /** Chosen when the party was made. */
   battles: boolean;
   recap: boolean;
+  /** Whether the DJ may take a break from new requests, and when the one going on now is over. */
+  breaks: boolean;
+  backAt: number | null;
   online: number;
 };
 
@@ -221,6 +227,7 @@ export type ErrorCode =
   | 'forbidden'
   | 'login'
   | 'closed'
+  | 'break'
   | 'ended'
   | 'muted'
   | 'cooldown'

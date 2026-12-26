@@ -68,7 +68,8 @@ The DJ needs no explanation from you. A one-minute tour opens the first time he 
 - **Messages:** “Last requests!”, “Cake time!” or the DJ's own words, on the big screen with one press.
 - **Song battle** (a tick when you make the party): the DJ picks two songs, everybody votes for one minute, and the big screen shows who is winning.
 - **The night on tape** (a tick too): after the party the same link shows what played and the most wanted song, with a picture to share.
-- **Sponsors:** up to 8 for a party. They take turns on the big screen and are listed on the guests' page. The party's card in `/admin` shows how many guests, requests and votes there were.
+- **DJ break** (a tick, on unless you take it off): the DJ stops new requests for 5 to 30 minutes with the cup button, and they open again by themselves. Guests see the time left. Voting and cards go on.
+- **Sponsors:** up to 8 for a party. They take turns on the big screen and are listed on the guests' page. Each can have a logo (PNG, JPG or WebP) and, if you like, an Instagram name or a link. The party's card in `/admin` shows how many guests, requests and votes there were.
 - **Your own code:** 3 to 24 English letters and numbers, such as `NYE2027`. Leave it empty and one is made for you.
 - **Notifications** reach a guest whose page is closed: the DJ accepted the song, is playing it, needs the file, or shows the card. They need https. Android can use them in the browser. An iPhone (iOS 16.4 or newer) allows them only after “Add to Home Screen”, and the page shows the steps. The keys are made on the first start and live in `push.json` in the data folder. If that file is lost, guests have to open the page again.
 - **Limits:** one new request every 10 minutes per phone (change it in the DJ's settings), voting is always open.

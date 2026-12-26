@@ -162,6 +162,20 @@ CREATE TABLE phones (
   lang     TEXT    NOT NULL CHECK (lang IN ('ar', 'en'))
 ) STRICT;
 `,
+  `
+-- Until back_at the DJ takes no new requests. Nothing has to happen then: the moment simply passes.
+ALTER TABLE parties ADD COLUMN breaks INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE parties ADD COLUMN back_at INTEGER;
+
+-- Sponsors' pictures, named after what is in them. They live here and not in a file, so one backup has it all.
+CREATE TABLE logos (
+  id       TEXT    PRIMARY KEY,
+  mime     TEXT    NOT NULL,
+  bytes    BLOB    NOT NULL,
+  added_at INTEGER NOT NULL
+) STRICT;
+ALTER TABLE sponsors ADD COLUMN logo TEXT NOT NULL DEFAULT '';
+`,
 ];
 
 export type Db = DatabaseSync;

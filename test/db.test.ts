@@ -33,8 +33,8 @@ test('a database from any older version gains what is missing and keeps its part
     assert.deepEqual(all('SELECT count(*) FROM cards'), [[0]]);
     // The big screen goes on showing the words of a song that was already lined up.
     assert.deepEqual(all('SELECT shown_name, shown_note FROM votes ORDER BY song_id'), [['Maya', 'for Dana'], ['', '']]);
-    assert.deepEqual(all('SELECT * FROM sponsors'), [[1, 0, 'Cafe', 'Free tea', 'https://cafe.example/']]);
-    assert.deepEqual(all('SELECT battles, recap, countdown_at FROM parties WHERE id = 1'), [[0, 0, null]]);
+    assert.deepEqual(all('SELECT * FROM sponsors'), [[1, 0, 'Cafe', 'Free tea', 'https://cafe.example/', '']]);
+    assert.deepEqual(all('SELECT battles, recap, countdown_at, breaks, back_at FROM parties WHERE id = 1'), [[0, 0, null, 1, null]]);
     db.close();
     openDb(path).close();
   }

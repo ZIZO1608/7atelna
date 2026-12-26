@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { REACTIONS, type AskResult, type Card, type CardWords, type Countdown, type Song } from '../../../shared/types.ts';
+import { LIMITS, REACTIONS, type AskResult, type Card, type CardWords, type Countdown, type Song } from '../../../shared/types.ts';
 import type { GuestApi } from '../lib/api.ts';
 import { useBattle } from '../lib/battle.ts';
 import { useSecondsLeft } from '../lib/countdown.ts';
@@ -11,6 +11,7 @@ import { usePhoneApp } from '../lib/phoneApp.ts';
 import { useTour } from '../tour/useTour.ts';
 import { CardArt } from '../ui/CardArt.tsx';
 import { CountdownShow, FINALE } from '../ui/CountdownShow.tsx';
+import { SponsorLogo } from '../ui/SponsorLogo.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Brand, Cover, NoteBar } from '../ui/parts.tsx';
 import { AppDoor, InstallSheet } from './AppDoor.tsx';
@@ -55,6 +56,7 @@ export const GuestApp = ({ api, language, tour = true, site = location.host }: P
   const seenPlaying = useRef(new Set<number>());
   const [installing, setInstalling] = useState(false);
   const battle = useBattle(live.battle, skew, WINNER_SECONDS);
+  const breakLeft = useSecondsLeft(party?.backAt ?? null, skew, LIMITS.breakMin * 60, 1);
   const app = usePhoneApp(api, lang, Boolean(party && !party.ended));
   useTick(20_000);
 
@@ -204,6 +206,11 @@ export const GuestApp = ({ api, language, tour = true, site = location.host }: P
           </section>
         ) : !party.open ? (
           <p class="notice">{t('closed')}</p>
+        ) : breakLeft !== null ? (
+          <section class="notice">
+            <h2>{t('breakGuests')}</h2>
+            <p role="timer">{t('breakGuestsText', { time: runDown(breakLeft) })}</p>
+          </section>
         ) : (
           <Composer api={api} t={t} maxUploadMb={party.maxUploadMb} waitText={waitText} onSent={sent} onFail={fail} onTell={show} />
         )}
@@ -260,10 +267,14 @@ export const GuestApp = ({ api, language, tour = true, site = location.host }: P
           </section>
         )}
 
-        {party.sponsors.map(({ name, line, url }, i) => (
+        {party.sponsors.map(({ name, line, url, logo }, i) => (
           <a key={i} class="sponsor" href={url || undefined} target="_blank" rel="noopener noreferrer sponsored">
-            <b dir="auto">{name}</b>
-            {line && <span dir="auto">{line}</span>}
+            {logo && <SponsorLogo logo={logo} />}
+            <span class="words">
+              <b dir="auto">{name}</b>
+              {line && <small dir="auto">{line}</small>}
+            </span>
+            {url && <Icon name={/(^|\.)instagram\.com$/.test(new URL(url).hostname) ? 'instagram' : 'out'} />}
           </a>
         ))}
 

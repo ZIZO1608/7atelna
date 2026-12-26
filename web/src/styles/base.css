@@ -5,8 +5,6 @@
 
 :root {
   color-scheme: dark;
-  /* The chosen day in the browser's own calendar */
-  accent-color: #17c3b2;
 
   /* The room: wine red, so a phone does not light up a dark party */
   --wine: #400a20;

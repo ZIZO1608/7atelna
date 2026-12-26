@@ -62,6 +62,8 @@ export type DjApi = {
   say: (say: Saying) => Promise<{ screens: number }>;
   /** An empty one takes the countdown away. */
   countdown: (to: CountdownBody) => Promise<unknown>;
+  /** Zero minutes: back again. */
+  takeBreak: (minutes: number) => Promise<unknown>;
   startBattle: (songs: [number, number]) => Promise<unknown>;
   stopBattle: () => Promise<unknown>;
   settings: (change: { open?: boolean; cooldownMin?: number; longer?: true }) => Promise<unknown>;
@@ -269,6 +271,7 @@ export const djApi = (code: string): DjApi => {
     clearScreen: () => call('POST', `${at}/cards/clear`, {}),
     say: (say) => call('POST', `${at}/say`, say),
     countdown: (to) => call('POST', `${at}/countdown`, to),
+    takeBreak: (minutes) => call('POST', `${at}/break`, { minutes }),
     startBattle: (songs) => call('POST', `${at}/battle`, { songs }),
     stopBattle: () => call('DELETE', `${at}/battle`),
     settings: (change) => call('POST', `${at}/settings`, change),

@@ -393,3 +393,9 @@
 .battle-list .won { box-shadow: 0 0 0 3px var(--turquoise); }
 .battle-state { font-family: var(--display); font-weight: 700; font-size: 21px; text-align: center; font-variant-numeric: tabular-nums; }
 .battle-go { position: sticky; bottom: 0; box-shadow: 0 0 0 10px var(--wine-up); }
+
+/* ---- a break ---- */
+.break-btn { order: 4; background: var(--wine-up); }
+.break-btn.on { background: var(--apricot); color: var(--ink); }
+.break-for { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.break-bar b { font-variant-numeric: tabular-nums; }

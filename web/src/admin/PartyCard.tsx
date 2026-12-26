@@ -11,7 +11,8 @@ import { Qr } from '../ui/Qr.tsx';
 import { WaitField } from '../ui/WaitField.tsx';
 import { printPoster, savePicture } from './poster.ts';
 import { PartyExtras, type Extras } from './PartyExtras.tsx';
-import { badEnd, fromLocalInput, toLocalInput } from './time.ts';
+import { WhenField } from './WhenField.tsx';
+import { badEnd } from './time.ts';
 
 type Props = {
   party: AdminParty;
@@ -152,8 +153,8 @@ type Settings = { name: string; endsAt: number; cooldownMin: number } & Extras;
 const PartySettings = ({ party, t, onSave }: { party: AdminParty; t: Say; onSave: (changed: Partial<Settings>) => Promise<boolean> }) => {
   /** Only what the owner touched is kept and sent. The DJ may be changing the rest at the same time. */
   const [changed, setChanged] = useState<Partial<Settings>>({});
-  const now: Settings = { name: party.name, endsAt: party.endsAt, cooldownMin: party.cooldownMin, battles: party.battles, recap: party.recap, sponsors: party.sponsors, ...changed };
-  const set = (some: Partial<Settings>) => setChanged({ ...changed, ...some });
+  const now: Settings = { name: party.name, endsAt: party.endsAt, cooldownMin: party.cooldownMin, battles: party.battles, recap: party.recap, breaks: party.breaks, sponsors: party.sponsors, ...changed };
+  const set = (some: Partial<Settings>) => setChanged((was) => ({ ...was, ...some }));
   // After midnight it is easy to set the hour and forget the date.
   const problem = changed.endsAt === undefined ? null : badEnd(changed.endsAt);
   return (
@@ -169,15 +170,14 @@ const PartySettings = ({ party, t, onSave }: { party: AdminParty; t: Say; onSave
           <span>{t('partyName')}</span>
           <input class="input" maxLength={LIMITS.partyName} dir="auto" value={now.name} onInput={(e) => set({ name: e.currentTarget.value })} />
         </label>
-        <label class="field">
-          <span>{t('endsAt')}</span>
-          <input class="input" type="datetime-local" value={toLocalInput(now.endsAt)} onInput={(e) => set({ endsAt: fromLocalInput(e.currentTarget.value) ?? now.endsAt })} />
+        <div class="field">
+          <WhenField value={now.endsAt} t={t} onPick={(endsAt) => set({ endsAt })} />
           {problem && (
             <small class="hint hint-warn" role="alert">
               {t(problem)}
             </small>
           )}
-        </label>
+        </div>
         <WaitField value={now.cooldownMin} t={t} onPick={(cooldownMin) => set({ cooldownMin })} />
         <PartyExtras value={now} onChange={set} t={t} />
         <button class="btn btn-main btn-wide" disabled={problem !== null}>

@@ -8,6 +8,7 @@ const STATUS: Record<ErrorCode, 400 | 401 | 403 | 404 | 409 | 410 | 413 | 415 | 
   muted: 403,
   'not-found': 404,
   closed: 409,
+  break: 409,
   'card-waiting': 409,
   'battle-over': 409,
   'code-taken': 409,

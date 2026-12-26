@@ -1,6 +1,6 @@
 import type { Party } from '../../../shared/types.ts';
 import { Failure } from '../lib/api.ts';
-import { minutesUntil } from '../lib/format.ts';
+import { clock, minutesUntil } from '../lib/format.ts';
 import type { Say } from '../lib/lang.ts';
 
 /** Says what went wrong and what to do about it. */
@@ -15,6 +15,8 @@ export const explain = (error: unknown, t: Say, party: Party | null, skew: numbe
       return t('battleOver');
     case 'closed':
       return t('closed');
+    case 'break':
+      return t('breakFail', { time: clock(error.retryAt ?? Date.now()) });
     case 'ended':
       return t('ended');
     case 'muted':

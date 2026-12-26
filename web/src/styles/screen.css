@@ -161,7 +161,9 @@
   background: var(--wine-up);
   font-size: calc(1.250 * var(--u));
 }
-.wall-sponsor p { min-height: 2.7em; display: grid; align-content: center; animation: sponsor-in 0.5s ease-out; }
+.wall-sponsor-in { display: flex; align-items: center; gap: calc(1.200 * var(--u)); min-height: 2.7em; animation: sponsor-in 0.5s ease-out; }
+.wall-sponsor-in .sponsor-logo { width: calc(6.500 * var(--u)); height: calc(6.500 * var(--u)); border-radius: calc(1 * var(--u)); }
+.wall-sponsor p { display: grid; align-content: center; min-width: 0; overflow-wrap: anywhere; }
 .wall-sponsor span { display: flex; justify-content: center; gap: calc(0.500 * var(--u)); }
 .wall-sponsor i { width: calc(0.500 * var(--u)); height: calc(0.500 * var(--u)); border-radius: 50%; background: var(--wine-line); }
 .wall-sponsor .on { background: var(--apricot); }

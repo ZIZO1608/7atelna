@@ -1,57 +1,31 @@
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useState } from 'preact/hooks';
 import { Icon } from './Icon.tsx';
+import { usePopover } from './popover.ts';
 
 type Option = { value: number; text: string };
 type Props = { label: string; value: number; options: Option[]; onPick: (value: number) => void };
-type Place = { left: number; width: number; maxHeight: number; top?: number; bottom?: number };
 
-const GAP = 6;
-const EDGE = 12;
 const MOST = 360;
+const LEAST = 160;
 const ROW = 48;
 
-/** Our own list instead of the browser's grey one. It lies over the page, so a panel that scrolls cannot cut it off. */
+/** Our own list instead of the browser's grey one. */
 export const Dropdown = ({ label, value, options, onPick }: Props) => {
   const id = useId();
-  const button = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const [place, setPlace] = useState<Place | null>(null);
+  const { button, panel: list, place, open, show, hide } = usePopover<HTMLUListElement>();
   const [at, setAt] = useState(0);
   const chosen = options.findIndex((option) => option.value === value);
-  const open = place !== null;
 
-  const show = () => {
-    if (!button.current) return;
-    const { left, top, bottom, width } = button.current.getBoundingClientRect();
-    const [above, below] = [top - GAP - EDGE, innerHeight - bottom - GAP - EDGE];
-    const up = below < Math.min(MOST, options.length * ROW + 2 * GAP) && above > below;
+  const start = () => {
     setAt(Math.max(0, chosen));
-    setPlace({ left, width, maxHeight: Math.min(MOST, up ? above : below), ...(up ? { bottom: innerHeight - top + GAP } : { top: bottom + GAP }) });
+    show({ height: Math.min(MOST, options.length * ROW + 12), least: LEAST });
   };
-  const hide = () => setPlace(null);
   const pick = (index: number) => {
     const option = options[index];
     hide();
     button.current?.focus();
     if (option && option.value !== value) onPick(option.value);
   };
-
-  useEffect(() => {
-    if (!open) return;
-    const inside = (event: Event) => event.target instanceof Node && (list.current?.contains(event.target) || button.current?.contains(event.target));
-    const away = (event: Event) => {
-      if (!inside(event)) hide();
-    };
-    // The list stays where it was opened, so it closes when the page moves under it.
-    addEventListener('pointerdown', away, true);
-    addEventListener('scroll', away, true);
-    addEventListener('resize', hide);
-    return () => {
-      removeEventListener('pointerdown', away, true);
-      removeEventListener('scroll', away, true);
-      removeEventListener('resize', hide);
-    };
-  }, [open]);
 
   useEffect(() => {
     if (open) list.current?.children[at]?.scrollIntoView({ block: 'nearest' });
@@ -67,9 +41,8 @@ export const Dropdown = ({ label, value, options, onPick }: Props) => {
       End: () => setAt(last),
       Enter: () => pick(at),
       ' ': () => pick(at),
-      Escape: hide,
     };
-    // On the window, to be ahead of the panel around it, which would close itself on Escape.
+    // The button keeps the focus, but on the page these keys move through the songs.
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Tab') return hide();
       const move = moves[event.key];
@@ -95,12 +68,12 @@ export const Dropdown = ({ label, value, options, onPick }: Props) => {
         aria-controls={`${id}-list`}
         aria-labelledby={`${id}-label ${id}-now`}
         aria-activedescendant={open ? `${id}-${at}` : undefined}
-        onClick={() => (open ? hide() : show())}
+        onClick={() => (open ? hide() : start())}
         onKeyDown={(event) => {
           if (open || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
           event.preventDefault();
           event.stopPropagation();
-          show();
+          start();
         }}
       >
         <span id={`${id}-now`}>{options[chosen]?.text}</span>

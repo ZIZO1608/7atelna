@@ -493,6 +493,11 @@ export const createApp = (deps: Deps): Hono<Env> => {
     return c.json({ screens: parties.say(of, await body(c)) });
   });
 
+  app.post('/api/dj/:code/break', async (c) => {
+    parties.takeBreak(djParty(c), (await body<{ minutes: number }>(c)).minutes);
+    return c.json({ ok: true });
+  });
+
   app.post('/api/dj/:code/countdown', async (c) => {
     parties.setCountdown(djParty(c), await body(c));
     return c.json({ ok: true });
@@ -584,6 +589,11 @@ export const createApp = (deps: Deps): Hono<Env> => {
     return c.json({ id: parties.create(await body(c)).id });
   });
 
+  app.post('/api/admin/logos', async (c) => {
+    requireAdmin(c);
+    return c.json({ logo: parties.addLogo(await readUpTo(c.env.incoming, LIMITS.logoBytes)) });
+  });
+
   app.patch('/api/admin/parties/:id', async (c) => {
     parties.update(id(c, 'id'), await body(c));
     return c.json({ ok: true });
@@ -617,6 +627,15 @@ export const createApp = (deps: Deps): Hono<Env> => {
     c.header('Cache-Control', 'no-cache');
     return c.html(pages.html(name, { title, url: siteOf(c) }));
   };
+
+  // Not under /api, where every request of a venue's one address is counted. A name never gets another picture.
+  app.get('/logos/:id', (c) => {
+    const { mime, bytes } = parties.logo(c.req.param('id'));
+    c.header('Content-Type', mime);
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('Cache-Control', 'public, max-age=31536000, immutable');
+    return c.body(new Uint8Array(bytes));
+  });
 
   app.get('/admin', (c) => page(c, 'admin'));
   app.get('/dj/:code', (c) => page(c, 'dj'));
@@ -703,15 +722,17 @@ const rangeOf = (from: string, to: string, size: number): [number, number] =>
 
 const MAX_JSON_BYTES = 16 * 1024;
 
-const readSmall = async (incoming: IncomingMessage): Promise<string> => {
+const readSmall = async (incoming: IncomingMessage): Promise<string> => (await readUpTo(incoming, MAX_JSON_BYTES)).toString('utf8');
+
+const readUpTo = async (incoming: IncomingMessage, most: number): Promise<Buffer> => {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of incoming as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > MAX_JSON_BYTES) throw new Refusal('too-big');
+    if (size > most) throw new Refusal('too-big');
     chunks.push(chunk);
   }
-  return Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
 };
 
 const parseJson = (text: string): unknown => {

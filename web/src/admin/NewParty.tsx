@@ -2,10 +2,12 @@ import { useState } from 'preact/hooks';
 import { LIMITS } from '../../../shared/types.ts';
 import { call, Failure } from '../lib/api.ts';
 import type { Say } from '../lib/lang.ts';
+import { DayField } from '../ui/DayField.tsx';
 import { PartyExtras, Tick, type Extras } from './PartyExtras.tsx';
-import { badEnd, dayFromNow, fromLocalInput, midnightAfter, morningAfter, toLocalInput } from './time.ts';
+import { WhenField } from './WhenField.tsx';
+import { badEnd, dayFromNow, midnightAfter, morningAfter } from './time.ts';
 
-const NO_EXTRAS: Extras = { battles: false, recap: false, sponsors: [] };
+const NO_EXTRAS: Extras = { battles: false, recap: false, breaks: true, sponsors: [] };
 
 /**
  * Asks for the night, and not only for the end: a party is often made days ahead, and an end time that is already
@@ -67,19 +69,15 @@ export const NewParty = ({ base, t, onMade, onFail }: { base: string; t: Say; on
         <span>{t('partyName')}</span>
         <input class="input" required maxLength={LIMITS.partyName} dir={name ? 'auto' : undefined} placeholder={t('partyNameHint')} value={name} onInput={(e) => setName(e.currentTarget.value)} />
       </label>
-      <label class="field">
-        <span>{t('whichNight')}</span>
-        {/* From yesterday on: after midnight, tonight's party is still last night's. */}
-        <input class="input" type="date" required min={dayFromNow(-1)} max={dayFromNow(LIMITS.partyDays - 2)} value={night} onInput={(e) => choose(e.currentTarget.value)} />
-      </label>
+      {/* From yesterday on: after midnight, tonight's party is still last night's. */}
+      <DayField label={t('whichNight')} value={night} min={dayFromNow(-1)} max={dayFromNow(LIMITS.partyDays - 2)} t={t} onPick={choose} nights />
       {endsAt !== null && (
-        <label class="field">
-          <span>{t('endsAt')}</span>
-          <input class="input" type="datetime-local" required value={toLocalInput(endsAt)} onInput={(e) => setEndsAt(fromLocalInput(e.currentTarget.value) ?? endsAt)} />
+        <div class="field">
+          <WhenField value={endsAt} t={t} onPick={setEndsAt} />
           <small class={problem ? 'hint hint-warn' : 'hint'} role="status">
             {t(problem ?? 'endsHint')}
           </small>
-        </label>
+        </div>
       )}
       <label class="field">
         <span>{t('partyCodeOwn')}</span>
@@ -101,10 +99,10 @@ export const NewParty = ({ base, t, onMade, onFail }: { base: string; t: Say; on
           {codeProblem ? t(codeProblem) : code ? <>{t('partyCodeLink')} <bdi dir="ltr">{`${base.replace(/^https?:\/\//, '')}/${code}`}</bdi></> : t('partyCodeHint')}
         </small>
       </label>
-      <PartyExtras value={extras} onChange={(some) => setExtras({ ...extras, ...some })} t={t}>
+      <PartyExtras value={extras} onChange={(some) => setExtras((was) => ({ ...was, ...some }))} t={t}>
         {newYear && <Tick on={midnight} title={t('tickMidnight')} text={t('tickMidnightText')} onFlip={setMidnight} />}
       </PartyExtras>
-      <button class="btn btn-main btn-wide" disabled={busy || problem !== null || !name.trim()}>
+      <button class="btn btn-main btn-wide" disabled={busy || endsAt === null || problem !== null || !name.trim()}>
         {t('create')}
       </button>
     </form>

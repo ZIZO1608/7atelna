@@ -70,7 +70,9 @@ export const NewParty = ({ base, t, onMade, onFail }: { base: string; t: Say; on
         <input class="input" required maxLength={LIMITS.partyName} dir={name ? 'auto' : undefined} placeholder={t('partyNameHint')} value={name} onInput={(e) => setName(e.currentTarget.value)} />
       </label>
       {/* From yesterday on: after midnight, tonight's party is still last night's. */}
-      <DayField label={t('whichNight')} value={night} min={dayFromNow(-1)} max={dayFromNow(LIMITS.partyDays - 2)} t={t} onPick={choose} nights />
+      <div data-tour="night">
+        <DayField label={t('whichNight')} value={night} min={dayFromNow(-1)} max={dayFromNow(LIMITS.partyDays - 2)} t={t} onPick={choose} nights />
+      </div>
       {endsAt !== null && (
         <div class="field">
           <WhenField value={endsAt} t={t} onPick={setEndsAt} />

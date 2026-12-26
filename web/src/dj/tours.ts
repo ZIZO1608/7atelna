@@ -72,6 +72,17 @@ export const djTours: TourDefinition[] = [
           en: 'While paused, voting goes on and the list stays. If you press something by mistake, there is an Undo button.',
         },
       },
+      {
+        target: '[data-tour="break"]',
+        // Only when the owner ticked it for this party.
+        optional: true,
+        wait: 300,
+        title: { ar: 'بدك ترتاح شوي؟', en: 'Need a few minutes?' },
+        text: {
+          ar: 'اكبس الفنجان واختار من 5 لـ30 دقيقة. الضيوف والشاشة بيعرفوا إيمتى بترجع، والطلبات بترجع لحالها.',
+          en: 'Press the cup and choose 5 to 30 minutes. Guests and the big screen see when you are back, and requests open again by themselves.',
+        },
+      },
     ],
   },
 ];

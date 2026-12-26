@@ -6,11 +6,27 @@ export const adminTours: TourDefinition[] = [
     title: { ar: 'من سهرة جديدة لحد البوستر', en: 'From a new party to the poster' },
     steps: [
       {
-        target: '[data-tour="new-party"]',
-        title: { ar: 'اعمل السهرة', en: 'Create the party' },
+        target: '[data-tour="night"]',
+        title: { ar: 'اختار ليلة السهرة', en: 'Choose the night' },
         text: {
-          ar: 'اكتب اسمها واختار الليلة. بتخلص تاني يوم الصبح الساعة 8، وفيك تغيّر الوقت. بهالوقت بيوقف الـQR وبتنمسح الملفات المرفوعة. وفيك تحط رمز خاص، ومعركة أغاني، وشريط السهرة، والرعاة.',
-          en: 'Give it a name and choose the night. It ends at 8 the next morning, unless you change that. Then the QR stops working and uploaded files are deleted. You can also choose your own code, a song battle, the night on tape, and sponsors.',
+          ar: 'اكتب اسم السهرة واختار الليلة. بتخلص تاني يوم الصبح الساعة 8، وفيك تغيّر الوقت. بهالوقت بيوقف الـQR وبتنمسح الملفات المرفوعة.',
+          en: 'Name the party and choose its night. It ends at 8 the next morning, unless you change that. Then the QR stops working and uploaded files are deleted.',
+        },
+      },
+      {
+        target: '[data-tour="new-party"] [data-tour="extras"]',
+        title: { ar: 'علّم الزيادات يلي بدك ياها', en: 'Tick the extras you want' },
+        text: {
+          ar: 'معركة أغاني بيصوّت فيها الكل، وشريط السهرة للمشاركة بعدها، واستراحة للدي جي بيوقّف فيها الطلبات كم دقيقة.',
+          en: 'A song battle everybody votes in, the night on tape to share afterwards, and breaks, so the DJ can stop requests for a few minutes.',
+        },
+      },
+      {
+        target: '[data-tour="new-party"] [data-tour="sponsors"]',
+        title: { ar: 'ضيف الرعاة مع اللوغو', en: 'Add sponsors with their logo' },
+        text: {
+          ar: 'الاسم واللوغو بيطلعوا عند الضيوف وبالدور عالشاشة الكبيرة. وإذا بتحب، ضيف حساب إنستغرام أو لينك.',
+          en: 'Guests see the name and logo on their page, and sponsors take turns on the big screen. An Instagram name or a link is up to you.',
         },
       },
       {
@@ -47,10 +63,10 @@ export const adminTours: TourDefinition[] = [
         target: '[data-tour="settings"]',
         optional: true,
         wait: 400,
-        title: { ar: 'الإعدادات والرعاة', en: 'Settings and sponsors' },
+        title: { ar: 'غيّر أي شي بعدين', en: 'Change anything later' },
         text: {
-          ar: 'من هون بتغيّر الوقت بين الطلبات، وبتشغّل الزيادات، وبتضيف رعاة بيطلعوا بالدور على الشاشة.',
-          en: 'Change the wait between requests, tick the extras, or add sponsors that take turns on the big screen.',
+          ar: 'من هون بتغيّر إيمتى بتخلص السهرة، والوقت بين الطلبات، والزيادات، والرعاة. حتى والسهرة شغّالة.',
+          en: 'Change when the party ends, the wait between requests, the extras or the sponsors, even while the party is on.',
         },
       },
     ],

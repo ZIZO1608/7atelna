@@ -159,7 +159,7 @@ export const DjApp = ({ api, guestLink, language, tour = true }: Props) => {
             <span>{t(over ? 'ended' : party.open ? 'requestsOpen' : 'requestsClosed')}</span>
           </label>
           {party.breaks && !over && (
-            <button type="button" class={`icon-btn break-btn ${party.backAt ? 'on' : ''}`} aria-label={t('break')} title={t('break')} onClick={() => (hide(), setMore(null), setSettings(false), setResting(true))}>
+            <button type="button" class={`icon-btn break-btn ${party.backAt ? 'on' : ''}`} data-tour="break" aria-label={t('break')} title={t('break')} onClick={() => (hide(), setMore(null), setSettings(false), setResting(true))}>
               <Icon name="cup" />
             </button>
           )}

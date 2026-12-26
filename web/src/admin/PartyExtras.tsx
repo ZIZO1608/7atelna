@@ -28,14 +28,14 @@ export const PartyExtras = ({ value, onChange, t, children }: Props) => {
   );
   return (
     <>
-      <fieldset class="extras">
+      <fieldset class="extras" data-tour="extras">
         <legend>{t('extras')}</legend>
         <Tick on={battles} title={t('tickBattles')} text={t('tickBattlesText')} onFlip={(on) => onChange({ battles: on })} />
         <Tick on={recap} title={t('tickRecap')} text={t('tickRecapText')} onFlip={(on) => onChange({ recap: on })} />
         <Tick on={breaks} title={t('tickBreaks')} text={t('tickBreaksText')} onFlip={(on) => onChange({ breaks: on })} />
         {children}
       </fieldset>
-      <fieldset>
+      <fieldset data-tour="sponsors">
         <legend>{t('sponsors')}</legend>
         <p class="hint">{t('sponsorText')}</p>
         {sponsors.map((sponsor, i) => (

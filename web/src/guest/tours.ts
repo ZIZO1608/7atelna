@@ -7,6 +7,9 @@ export const guestTours: TourDefinition[] = [
     steps: [
       {
         target: '[data-tour="ask"]',
+        // Not there while the DJ has paused requests or is on a break.
+        optional: true,
+        wait: 300,
         title: { ar: 'اكتب شو بدك تسمع', en: 'Write what you want to hear' },
         text: {
           ar: 'اكتب اسم الغنية واختارها من النتائج. وإذا معك لينك من يوتيوب أو أنغامي أو سبوتيفاي، الصقه هون.',
@@ -15,6 +18,8 @@ export const guestTours: TourDefinition[] = [
       },
       {
         target: '[data-tour="send-file"]',
+        optional: true,
+        wait: 300,
         title: { ar: 'محمّلها عندك؟ ارفعها', en: 'Have the file? Send it' },
         text: {
           ar: 'ملف الصوت بيوصل للدي جي جاهز. بينفع كتير للأغاني النادرة.',
